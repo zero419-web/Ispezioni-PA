@@ -1,0 +1,72 @@
+publiccodeYmlVersion: 0.7.0
+name: Sopralluoghi PA
+url: https://github.com/zero419-web/Ispezioni-PA
+landingURL: https://zero419-web.github.io/Ispezioni-PA/
+isBasedOn: https://github.com/zero419-web/Panzer-Core-Framework
+softwareVersion: 1.0.0
+releaseDate: 2026-12-30
+logo: https://raw.githubusercontent.com/zero419-web/Ispezioni-PA/main/icon.png
+platforms:
+  - web
+categories:
+  - it-security
+  - data-collection
+  - document-management
+organisation:
+  name: zero419-web
+  uri: https://github.com/zero419-web/
+developmentStatus: development
+softwareType: standalone/web
+intendedAudience:
+  scope:
+    - local-authorities
+    - government
+description:
+  it:
+    shortDescription: PWA sopralluoghi comunali con verbale, foto, firma e invio.
+    longDescription: >
+      Sopralluoghi PA è una web app derivata da Panzer-Core-Framework per la
+      gestione sul campo di sopralluoghi su immobili, terreni e cantieri
+      abusivi. Supporta compilazione guidata del verbale in 6 passi, GPS, dati
+      catastali, allegati, firma, PDF, pacchetto ZIP per PEC e coda di invio
+      verso l'ufficio (api/ufficio.php).
+
+      Include salvataggio cifrato locale, funzionamento offline, revoca
+      operatori e gestione tramite CLI PHP. Richiede validazione dell'Ente su
+      normativa, privacy e sicurezza prima dell'uso con dati reali.
+    features:
+      - Verbale guidato in 6 passi con GPS, dati catastali e violazioni.
+      - Foto, allegati, didascalie, impronta SHA-256, PDF e ZIP per PEC.
+      - Salvataggio cifrato locale, offline e invio automatico.
+      - Console ufficio (api/ufficio.php) e gestione CLI (api/gestione.php).
+      - Autenticazione con PIN, passkey, blocco automatico e revoca.
+  en:
+    shortDescription: Municipal inspection PWA with reports, photos, signature and sync.
+    longDescription: >
+      Sopralluoghi PA is a web app derived from Panzer-Core-Framework for
+      field inspections of buildings, land and unauthorized sites. It supports
+      6-step reports, GPS, cadastral data, attachments, signature, PDF, ZIP
+      packages for PEC and submission to the office endpoint (api/ufficio.php).
+
+      It includes encrypted local storage, offline operation, operator
+      revocation and PHP CLI management. Agency validation on law, privacy and
+      security is required before production use.
+    features:
+      - 6-step guided report with GPS, cadastral data and violations.
+      - Photos, attachments, captions, SHA-256 hash, PDF and ZIP for PEC.
+      - Encrypted local storage, offline mode and automatic upload.
+      - Office console (api/ufficio.php) and CLI management (api/gestione.php).
+      - PIN, passkey, auto-lock and operator revocation.
+legal:
+  license: EUPL-1.2
+  mainCopyrightOwner: Valentino Aglianò
+maintenance:
+  type: internal
+  contacts:
+    - name: Valentino Aglianò
+      email: valentinoagliano@live.it
+      affiliation: Istruttore Informatico - Idoneo Concorso Nazionale ASMEL 2025
+localisation:
+  localisationReady: false
+  availableLanguages:
+    - it-IT
