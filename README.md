@@ -2,7 +2,7 @@
 
 App per l'agente comunale che esegue sopralluoghi su immobili, terreni e cantieri abusivi: verbale guidato, foto e allegati, firma, invio all'Ente.
 
-Opera derivata da [Panzer-Core-Framework](https://github.com/zero419-web/Panzer-Core-Framework) di Valentino Aglianò, distribuita con la stessa licenza **EUPL v1.2** (`LICENSE`). Le note sui componenti di terze parti sono in `LICENSE.md`.
+Opera derivata da [⚙️🪖 Panzer-Core-Framework](https://github.com/zero419-web/Panzer-Core-Framework) di Valentino Aglianò, distribuita con la stessa licenza **EUPL v1.2** (`LICENSE`). Le note sui componenti di terze parti sono in `LICENSE.md`.
 
 ## Cosa fa
 **Agente (telefono, tablet, PC)**
