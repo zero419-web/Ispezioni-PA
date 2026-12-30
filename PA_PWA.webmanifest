@@ -1,0 +1,26 @@
+{
+  "background_color": "#0d1117",
+  "dir": "auto",
+  "display": "standalone",
+  "name": "Sopralluoghi PA",
+  "short_name": "Sopralluoghi",
+  "description": "Verbali di sopralluogo cifrati, anche senza rete",
+  "orientation": "any",
+  "start_url": "./index.html",
+  "scope": "./",
+  "theme_color": "#0066CC",
+  "lang": "it",
+  "id": "SOPRALLUOGHI_PA",
+  "categories": [
+    "government",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

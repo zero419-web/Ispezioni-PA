@@ -1,0 +1,26 @@
+{
+  "version": "2.0.0.0",
+  "ente": "Comune - Polizia Locale e Ufficio Tecnico",
+  "description": "Documenti di servizio per i sopralluoghi",
+  "last_updated": "2026-12-29T00:00:00Z",
+  "assets": [
+    {
+      "url": "./RES_DATAS/pdf/vademecum_sopralluogo.pdf",
+      "type": "application/pdf",
+      "size": 2721,
+      "category": "modulistica"
+    },
+    {
+      "url": "./RES_DATAS/pdf/promemoria_riservatezza.pdf",
+      "type": "application/pdf",
+      "size": 1792,
+      "category": "modulistica"
+    },
+    {
+      "url": "./RES_DATAS/img/stemma_ufficiale.jpeg",
+      "type": "image/jpeg",
+      "size": 32617,
+      "category": "media"
+    }
+  ]
+}

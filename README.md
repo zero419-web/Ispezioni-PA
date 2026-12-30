@@ -1,2 +1,65 @@
-# Ispezioni-PA
-Ispezioni polizia municipale.
+# Sopralluoghi PA
+
+App per l'agente comunale che esegue sopralluoghi su immobili, terreni e cantieri abusivi: verbale guidato, foto e allegati, firma, invio all'Ente.
+
+Opera derivata da [Panzer-Core-Framework](https://github.com/zero419-web/Panzer-Core-Framework) di Valentino Aglianò, distribuita con la stessa licenza **EUPL v1.2** (`LICENSE`). Le note sui componenti di terze parti sono in `LICENSE.md`.
+
+## Cosa fa
+**Agente (telefono, tablet, PC)**
+- PIN di 16–32 caratteri, passkey, blocco automatico, cambio PIN (dal framework originale)
+- Cruscotto con bozze, verbali in attesa e inviati; ricerca
+- Verbale in 6 passi, con GPS, dati catastali, soggetti, violazioni, provvedimenti
+- Foto da fotocamera o galleria, documenti, didascalie, impronta SHA-256
+- Firma sul dispositivo, PDF del verbale, pacchetto ZIP per la PEC
+- Salvataggio automatico cifrato (AES-256), funzionamento senza rete, invio automatico al ritorno della connessione
+- Documenti di servizio consultabili nel visore protetto
+
+**Ufficio (`api/ufficio.php`)**
+- Elenco dei verbali ricevuti, dettaglio, foto, scarico ZIP, stato della pratica
+
+## Prova sul proprio PC
+Serve PHP 8.1 o superiore con le estensioni `mbstring` e `zip`. Dalla cartella del progetto:
+
+```bash
+php api/gestione.php ente "Comune di ..."
+php api/gestione.php agente PL001 "Rossi Mario"    # stampa il codice di invio
+php api/gestione.php ufficio protocollo            # stampa la password dell'ufficio
+php -S localhost:8080
+```
+- App: `http://localhost:8080`
+- Ufficio: `http://localhost:8080/api/ufficio.php`
+
+Nell'app: crea il PIN, apri **Profilo**, inserisci matricola e codice di invio, premi **Verifica collegamento**.
+
+## Messa in esercizio
+1. **HTTPS obbligatorio.** Senza certificato l'app non si avvia sul telefono (vale solo l'eccezione `localhost`).
+2. Copiare il progetto sul server (Apache o XAMPP) ed eseguire i comandi `gestione.php` sul server.
+3. I dati ricevuti vanno in `sopralluoghi_dati`, accanto alla cartella del progetto. È consigliato spostarli fuori dalla radice web con la variabile d'ambiente `SOPRALLUOGHI_DATI`, impostata sia per il web server sia per la riga di comando. Con nginx è necessario: il file `.htaccess` di protezione vale solo per Apache.
+4. Prevedere copie di sicurezza e cifratura del disco: **sul server i file non sono cifrati**.
+5. Telefono smarrito o agente cessato: `php api/gestione.php revoca PL001`.
+
+## Da sapere prima di usarla sul campo
+- Dopo **3 PIN errati** il caveau viene cancellato: le pratiche non inviate sono perse. Lo stesso se si cancellano i dati del browser. Inviare appena possibile.
+- Il caveau si richiude dopo 10 minuti dallo sblocco o dopo 60 secondi in secondo piano. Le foto scattate nel frattempo restano in attesa: sbloccare senza chiudere l'app. Se il telefono chiude il browser mentre è aperta la fotocamera, lo scatto va ripetuto.
+- Senza rete e a caveau chiuso compare la schermata di sblocco essenziale del framework: inserito il PIN si apre l'app. L'app va sincronizzata almeno una volta con la rete (**Documenti → Scarica e cifra**).
+- La firma è grafica, non è una firma digitale qualificata. Il numero `SOP-…` è una ricevuta, non il protocollo dell'Ente.
+
+- **Incognito:** il blocco «Modalità Protetta Richiesta» è quello originale del framework. `index.html` deve caricare solo `app.js`: il resto viene importato dopo, per non cambiare i tempi del controllo.
+- **Sito protetto da password** (per esempio Netlify Drop): il `<link rel="manifest">` deve avere `crossorigin="use-credentials"`, altrimenti il manifest non viene scaricato e compare il blocco Incognito.
+
+## Cosa deve validare l'Ente
+- Testi delle violazioni e riferimenti normativi (`js/schema.js`): sono indicativi.
+- Trattamento dei dati personali (GDPR, D.Lgs. 51/2018 per le attività di polizia giudiziaria), tempi di conservazione, informativa.
+- Verifica di sicurezza indipendente prima dell'uso con dati reali.
+
+## File principali
+| File | Contenuto |
+|---|---|
+| `js/schema.js` | campi del verbale (modificare qui) |
+| `js/sopralluoghi.js` | cruscotto e verbale |
+| `js/store.js` | archivio cifrato |
+| `js/report.js`, `js/invio.js` | PDF, ZIP, trasmissione |
+| `api/` | server dell'Ente |
+| `js/app.js`, `js/SDK.js`, `ServiceWorker.js` | framework originale, con modifiche minime (cifratura dei record, esclusione di `/api/`, GPS) |
+
+`PANZER_BREAK_GLASS_VAULT_EXTRACTOR.html` e `PANZER_ANALISI_FORENSE_DEMO.html` sono gli strumenti originali: non leggono le pratiche di sopralluogo. In produzione valutare se rimuoverli.
