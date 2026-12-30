@@ -1,7 +1,7 @@
 /*
  * 📄 [ DISCIPLINARE TECNICO DI CONFORMITÀ ]
  *
- * ⚙️ CORE: 🪖 PANZER v7.9.66+ ( v2.x SDK ⛓️ )
+ * ⚙️ CORE: 🪖 PANZER v8.0.2+ ( v2.x SDK ⛓️ )
  * Fix: 666
  * 
  * 🛡️ REQUISITI OPERATIVI DI SISTEMA :
