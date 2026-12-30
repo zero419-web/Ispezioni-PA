@@ -63,3 +63,23 @@ Nell'app: crea il PIN, apri **Profilo**, inserisci matricola e codice di invio, 
 | `js/app.js`, `js/SDK.js`, `ServiceWorker.js` | framework originale, con modifiche minime (cifratura dei record, esclusione di `/api/`, GPS) |
 
 `PANZER_BREAK_GLASS_VAULT_EXTRACTOR.html` e `PANZER_ANALISI_FORENSE_DEMO.html` sono gli strumenti originali: non leggono le pratiche di sopralluogo. In produzione valutare se rimuoverli.
+
+## ⚖️ Licenza
+
+<details>
+<summary><strong>⚖️ Espandi Licenza EUPL v1.2 e Riuso PA</strong></summary>
+<br>
+
+- ⚙️📑 Progetto rilasciato sotto licenza aperta **🇪🇺 EUPL v1.2** (*European Union Public Licence*) e metadati `publiccode.yml` secondo le **Linee Guida AgID sull'acquisizione e il riuso di software per le PA (Art. 68 e 69 del CAD)**, rendendolo idoneo alla valutazione comparativa e all'adozione da parte delle amministrazioni.
+
+- 📜 La legalità del riuso, la trasparenza del codice e la conformità ai framework normativi dell'Unione Europea sono garantiti. Consulta i file : 
+
+   - [`LICENSE`](/LICENSE)
+
+   - [`LICENSE.md`](/LICENSE.md)
+
+</details>
+
+### 🇮🇹🛰️ Proposta a catalogo N...
+
+[https://github.com/italia/catalogo-software/issues/73](https://github.com/italia/catalogo-software/issues/73)
