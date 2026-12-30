@@ -1,0 +1,3 @@
+<FilesMatch "^(lib|gestione)\.php$">
+    Require all denied
+</FilesMatch>
