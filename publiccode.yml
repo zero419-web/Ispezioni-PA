@@ -26,7 +26,7 @@ description:
     shortDescription: PWA per sopralluoghi e multe con verbale, foto, firma e invio.
     longDescription: >
       Sopralluoghi PA è una web app derivata da Panzer-Core-Framework per la
-      gestione sul campo di sopralluoghi su immobili, terreni e cantieri
+      gestione sul campo di multe e sopralluoghi su immobili, terreni e cantieri
       abusivi. Supporta compilazione guidata del verbale in 6 passi, GPS, dati
       catastali, allegati, firma, PDF, pacchetto ZIP per PEC e coda di invio
       verso l'ufficio (api/ufficio.php).
@@ -49,7 +49,7 @@ description:
     shortDescription: Municipal PWA for inspections and fines, with photos and signature.
     longDescription: >
       Sopralluoghi PA is a web app derived from Panzer-Core-Framework for
-      field inspections of buildings, land and unauthorized sites. It supports
+      fines and field inspections of buildings, land and unauthorized sites. It supports
       6-step reports, GPS, cadastral data, attachments, signature, PDF, ZIP
       packages for PEC and submission to the office endpoint (api/ufficio.php).
 

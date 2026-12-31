@@ -1,6 +1,6 @@
 # Sopralluoghi PA
 
-App per l'agente comunale che esegue sopralluoghi su immobili, terreni e cantieri abusivi: verbale guidato, foto e allegati, firma, invio all'Ente.
+App per l'agente comunale che redige **verbali di sopralluogo** (immobili, terreni e cantieri abusivi) e **multe** (verbali di accertamento e contestazione): compilazione guidata, foto e allegati, firma, invio all'Ente.
 
 Opera derivata da [⚙️🪖 Panzer-Core-Framework](https://github.com/zero419-web/Panzer-Core-Framework) di Valentino Aglianò, distribuita con la stessa licenza **EUPL v1.2** (`LICENSE`). Le note sui componenti di terze parti sono in `LICENSE.md`.
 
@@ -61,12 +61,12 @@ Per ogni blocco il Service Worker chiede al server una chiave usa e getta (valid
 ## File principali
 | File | Contenuto |
 |---|---|
-| `js/schema.js` | campi del verbale (modificare qui) |
+| `js/schema.js` | campi di sopralluogo e multa (modificare qui) |
 | `js/sopralluoghi.js` | cruscotto e verbale |
 | `js/store.js` | archivio cifrato |
 | `js/report.js`, `js/invio.js` | PDF, ZIP, trasmissione |
 | `api/` | server dell'Ente |
-| `js/app.js`, `js/SDK.js`, `ServiceWorker.js` | framework originale, con modifiche minime (cifratura dei record, esclusione di `/api/`, GPS) |
+| `js/app.js`, `js/SDK.js`, `ServiceWorker.js` | framework originale, con modifiche minime (cifratura dei record, esclusione di `/api/`, GPS, ricifratura dell'invio con chiave usa e getta) |
 
 `PANZER_BREAK_GLASS_VAULT_EXTRACTOR.html` e `PANZER_ANALISI_FORENSE_DEMO.html` sono gli strumenti originali: non leggono le pratiche di sopralluogo. In produzione valutare se rimuoverli.
 
