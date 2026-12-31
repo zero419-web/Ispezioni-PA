@@ -24,6 +24,21 @@ function fail(string $message, int $status = 400, bool $retry = false): never
     reply(['ok' => false, 'error' => $message, 'retry' => $retry], $status);
 }
 
+/** Corpo in chiaro (app precedenti) oppure cifrato dal Service Worker con una chiave usa e getta. */
+function corpo(int $max): string
+{
+    $raw = (string) file_get_contents('php://input', false, null, 0, $max + 29);
+    $id = $_SERVER['HTTP_X_SCAMBIO'] ?? '';
+    if ($id === '') return $raw;
+    $file = preg_match('/^[0-9a-f]{32}$/D', $id) ? data_dir('scambi') . "/$id" : '';
+    $key = $file && is_file($file) && filemtime($file) > time() - 300 ? file_get_contents($file) : false;
+    if ($key === false || !unlink($file) || strlen($raw) < 28) fail('Scambio chiave scaduto: riprova.', 409, true);
+    $plain = openssl_decrypt(substr($raw, 12, -16), 'aes-256-gcm', $key, OPENSSL_RAW_DATA,
+        substr($raw, 0, 12), substr($raw, -16), $_SERVER['QUERY_STRING'] ?? '');
+    if ($plain === false) fail('Cifratura non valida.');
+    return $plain;
+}
+
 try {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') fail('Metodo non ammesso', 405);
     if (!throttle()) fail('Troppi tentativi: riprova tra qualche minuto.', 429);
@@ -38,10 +53,20 @@ try {
     }
 
     $action = $_GET['a'] ?? '';
+    if ($action === 'handshake') {
+        $dir = data_dir('scambi');
+        foreach (glob("$dir/*") ?: [] as $old) {
+            if (filemtime($old) < time() - 300) @unlink($old);
+        }
+        $id = bin2hex(random_bytes(16));
+        $key = random_bytes(32);
+        if (file_put_contents("$dir/$id", $key) !== 32) fail('Scrittura non riuscita.', 507, true);
+        reply(['ok' => true, 'scambio' => $id, 'chiave' => bin2hex($key)]);
+    }
     if ($action === 'ping') reply(['ok' => true, 'ente' => $users['ente']]);
 
     if ($action === 'init') {
-        $raw = (string) file_get_contents('php://input', false, null, 0, 2097153);
+        $raw = corpo(2097152);
         if (strlen($raw) > 2097152) fail('Verbale troppo grande.', 413);
         $body = json_decode($raw, true);
         $pratica = $body['pratica'] ?? null;
@@ -104,7 +129,7 @@ try {
     if ($action === 'chunk') {
         $fid = (string) ($_GET['f'] ?? '');
         $offset = (int) ($_GET['offset'] ?? -1);
-        $bytes = (string) file_get_contents('php://input', false, null, 0, MAX_CHUNK + 1);
+        $bytes = corpo(MAX_CHUNK);
         if ($bytes === '' || strlen($bytes) > MAX_CHUNK) fail('Blocco non valido.', 413);
         locked($id, function () use ($dir, $fid, $offset, $bytes) {
             $meta = preg_match(UUID_RE, $fid) ? (read_json("$dir/manifest.json")['files'][$fid] ?? null) : null;
