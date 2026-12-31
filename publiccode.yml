@@ -3,8 +3,8 @@ name: Sopralluoghi PA
 url: https://github.com/zero419-web/Ispezioni-PA
 landingURL: https://zero419-web.github.io/Ispezioni-PA/
 isBasedOn: https://github.com/zero419-web/Panzer-Core-Framework
-softwareVersion: 1.0.0
-releaseDate: 2026-12-30
+softwareVersion: 1.1.0
+releaseDate: 2026-12-31
 logo: https://raw.githubusercontent.com/zero419-web/Ispezioni-PA/main/icon.png
 platforms:
   - web
@@ -23,7 +23,7 @@ intendedAudience:
     - government
 description:
   it:
-    shortDescription: PWA sopralluoghi comunali con verbale, foto, firma e invio.
+    shortDescription: PWA per sopralluoghi e multe con verbale, foto, firma e invio.
     longDescription: >
       Sopralluoghi PA è una web app derivata da Panzer-Core-Framework per la
       gestione sul campo di sopralluoghi su immobili, terreni e cantieri
@@ -31,28 +31,38 @@ description:
       catastali, allegati, firma, PDF, pacchetto ZIP per PEC e coda di invio
       verso l'ufficio (api/ufficio.php).
 
+      Dalla versione 1.1.0 redige anche verbali di contestazione (multe) e cifra
+      l'invio con chiavi usa e getta negoziate dal Service Worker.
+
       Include salvataggio cifrato locale, funzionamento offline, revoca
       operatori e gestione tramite CLI PHP. Richiede validazione dell'Ente su
       normativa, privacy e sicurezza prima dell'uso con dati reali.
     features:
       - Verbale guidato in 6 passi con GPS, dati catastali e violazioni.
+      - Verbale di contestazione di sanzioni amministrative.
+      - Invio ricifrato dal Service Worker con chiavi usa e getta.
       - Foto, allegati, didascalie, impronta SHA-256, PDF e ZIP per PEC.
       - Salvataggio cifrato locale, offline e invio automatico.
       - Console ufficio (api/ufficio.php) e gestione CLI (api/gestione.php).
       - Autenticazione con PIN, passkey, blocco automatico e revoca.
   en:
-    shortDescription: Municipal inspection PWA with reports, photos, signature and sync.
+    shortDescription: Municipal PWA for inspections and fines, with photos and signature.
     longDescription: >
       Sopralluoghi PA is a web app derived from Panzer-Core-Framework for
       field inspections of buildings, land and unauthorized sites. It supports
       6-step reports, GPS, cadastral data, attachments, signature, PDF, ZIP
       packages for PEC and submission to the office endpoint (api/ufficio.php).
 
+      Since 1.1.0 it also drafts violation reports (fines) and encrypts uploads
+      with one-time keys.
+
       It includes encrypted local storage, offline operation, operator
       revocation and PHP CLI management. Agency validation on law, privacy and
       security is required before production use.
     features:
       - 6-step guided report with GPS, cadastral data and violations.
+      - Administrative violation (fine) reports.
+      - Service Worker upload encryption with one-time keys.
       - Photos, attachments, captions, SHA-256 hash, PDF and ZIP for PEC.
       - Encrypted local storage, offline mode and automatic upload.
       - Office console (api/ufficio.php) and CLI management (api/gestione.php).

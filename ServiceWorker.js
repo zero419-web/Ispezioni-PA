@@ -5825,7 +5825,30 @@ async function relayEnteRequest(request) {
     try {
         const delay = 250 + (crypto.getRandomValues(new Uint16Array(1))[0] % 351);
         await new Promise((resolve) => setTimeout(resolve, delay));
-        return await fetch(request, { cache: 'no-store' });
+        const url = new URL(request.url);
+        const action = url.searchParams.get('a');
+        if (action !== 'init' && action !== 'chunk') return await fetch(request, { cache: 'no-store' });
+
+        // 🤝 Chiave usa e getta negoziata col server: il corpo parte solo ricifrato
+        const headers = new Headers(request.headers);
+        const hs = await fetch(`${url.pathname}?a=handshake`, {
+            method: 'POST', cache: 'no-store', credentials: 'omit', signal: request.signal,
+            headers: { 'X-Matricola': headers.get('X-Matricola'), 'X-Token': headers.get('X-Token') }
+        });
+        if (!hs.ok) return hs;
+        const { scambio, chiave } = await hs.json();
+        const raw = Uint8Array.from(chiave.match(/../g), (x) => parseInt(x, 16));
+        const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt']);
+        raw.fill(0);
+        const plain = new Uint8Array(await request.arrayBuffer());
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(url.search.slice(1)) }, key, plain);
+        plain.fill(0);
+        headers.set('X-Scambio', scambio);
+        return await fetch(request.url, {
+            method: 'POST', cache: 'no-store', credentials: 'omit', signal: request.signal,
+            headers, body: new Blob([iv, data])
+        });
     } catch (_) {
         return Response.error(); // errore sterile: l'app lascia il verbale in coda e riprova
     }

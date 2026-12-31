@@ -6,6 +6,8 @@ Opera derivata da [⚙️🪖 Panzer-Core-Framework](https://github.com/zero419-
 
 ## Cosa fa
 **Agente (telefono, tablet, PC)**
+- Due modelli da **Nuovo**: sopralluogo oppure multa (verbale di accertamento e contestazione: violazione, veicolo, trasgressore, obbligato in solido, importo, pagamento, ricorso; foto facoltative)
+- Invio cifrato verso l'Ente, oltre all'HTTPS: il Service Worker negozia una chiave usa e getta, AES-256-GCM
 - PIN di 16–32 caratteri, passkey, blocco automatico, cambio PIN (dal framework originale)
 - Cruscotto con bozze, verbali in attesa e inviati; ricerca
 - Verbale in 6 passi, con GPS, dati catastali, soggetti, violazioni, provvedimenti
@@ -47,7 +49,11 @@ Nell'app: crea il PIN, apri **Profilo**, inserisci matricola e codice di invio, 
 - **Incognito:** il blocco «Modalità Protetta Richiesta» è quello originale del framework. `index.html` deve caricare solo `app.js`: il resto viene importato dopo, per non cambiare i tempi del controllo.
 - **Sito protetto da password** (per esempio Netlify Drop): il `<link rel="manifest">` deve avere `crossorigin="use-credentials"`, altrimenti il manifest non viene scaricato e compare il blocco Incognito.
 
+## Invio cifrato
+Per ogni blocco il Service Worker chiede al server una chiave usa e getta (valida 5 minuti), ricifra con AES-256-GCM e invia. Non ci sono chiavi permanenti da gestire. La chiave viaggia sulla stessa connessione HTTPS, quindi la protezione dipende da HTTPS. Le app precedenti restano accettate. Aggiornare app e server insieme.
+
 ## Cosa deve validare l'Ente
+- Modello di multa: campi, importi, termini, numerazione e notifica. L'app non calcola importi, non assegna la numerazione ufficiale, non notifica e non si collega a PagoPA.
 - Testi delle violazioni e riferimenti normativi (`js/schema.js`): sono indicativi.
 - Trattamento dei dati personali (GDPR, D.Lgs. 51/2018 per le attività di polizia giudiziaria), tempi di conservazione, informativa.
 - Verifica di sicurezza indipendente prima dell'uso con dati reali.
