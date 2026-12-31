@@ -1,6 +1,19 @@
 # Sopralluoghi PA
 
-App per l'agente comunale che redige **verbali di sopralluogo** (immobili, terreni e cantieri abusivi) e **multe** (verbali di accertamento e contestazione): compilazione guidata, foto e allegati, firma, invio all'Ente.
+> [!TIP]
+> 🌐 [https://zero419-web.github.io/Ispezioni-PA/?spia](https://zero419-web.github.io/Ispezioni-PA/?spia)
+>
+> `spia.js` è un pannello di diagnostica. Non serve al funzionamento normale: si attiva solo se aggiungi ?spia in fondo all'indirizzo.
+>
+> Compare un riquadro nero con scritte verdi che mostra:
+> 
+> • se il motore PIN e il modulo sopralluoghi sono partiti
+>
+> • se i file principali vengono scaricati, e quanto pesano
+> • gli errori, gli ultimi tocchi e se qualcosa copre il pulsante "Profilo"
+>
+
+App per 👮‍♂️ l'agente comunale 🏛️ che redige **verbali di sopralluogo** (immobili, terreni e cantieri abusivi) e **multe** (verbali di accertamento e contestazione): compilazione guidata, foto e allegati, firma, invio all'Ente.
 
 Opera derivata da [⚙️🪖 Panzer-Core-Framework](https://github.com/zero419-web/Panzer-Core-Framework) di Valentino Aglianò, distribuita con la stessa licenza **EUPL v1.2** (`LICENSE`). Le note sui componenti di terze parti sono in `LICENSE.md`.
 
