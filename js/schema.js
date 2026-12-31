@@ -94,4 +94,30 @@ export const STEPS = [
     { id: 'invio', label: 'Firma e invio', groups: [] }
 ];
 
+const F = (id, label, o = {}) => ({ id, label, ...o });
+export const SANZIONE = [
+    { id: 'intervento', label: 'Violazione', groups: [{ title: 'Accertamento', fields: [
+        F('data_ora', 'Data e ora della violazione', { type: 'datetime-local', required: true }),
+        F('tipo', 'Materia', { type: 'select', required: true, options: ['Codice della Strada', 'Regolamento comunale', 'Ordinanza sindacale', 'Commercio', 'Rifiuti e ambiente', 'Altro'] }),
+        F('norma', 'Norma violata (articolo e comma)', { required: true }),
+        F('descrizione', 'Fatto contestato', { type: 'textarea', required: true, minLength: 30, wide: true, rows: 6 })
+    ] }] },
+    { id: 'luogo', label: 'Luogo', groups: [STEPS[1].groups[0], STEPS[1].groups[1]] },
+    { id: 'persone', label: 'Soggetti', groups: [
+        { title: 'Veicolo', fields: [F('targa', 'Targa'), F('veicolo', 'Tipo, marca e modello')] },
+        persona('responsabile', 'Trasgressore'), persona('proprietario', 'Obbligato in solido') ] },
+    { id: 'accertamenti', label: 'Sanzione', groups: [
+        { title: 'Contestazione', fields: [
+            F('contestazione', 'Contestazione immediata', { type: 'select', required: true, options: ['Sì', 'No'] }),
+            F('motivo_mancata', 'Motivo della mancata contestazione immediata', { wide: true }),
+            F('dichiarazioni', 'Dichiarazioni del trasgressore', { type: 'textarea', wide: true }) ] },
+        { title: 'Importi e pagamento (da verificare sulla norma)', fields: [
+            F('importo', 'Importo in misura ridotta (€)', { required: true, inputmode: 'decimal' }),
+            F('pagamento', 'Termini e modalità di pagamento', { type: 'textarea', required: true, wide: true }),
+            F('ricorso', 'Autorità e termini per ricorso o scritti difensivi', { type: 'textarea', required: true, wide: true }),
+            F('accessorie', 'Sanzioni accessorie', { wide: true }), F('punti', 'Punti patente', { inputmode: 'numeric' }) ] }
+    ] },
+    STEPS[4], STEPS[5]
+];
+export const stepsFor = (d) => d?.modello === 'sanzione' ? SANZIONE : STEPS;
 export const ALL_FIELDS = STEPS.flatMap((s) => s.groups.flatMap((g) => g.fields.map((f) => ({ ...f, step: s.id, group: g.title }))));

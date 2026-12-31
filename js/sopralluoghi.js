@@ -5,7 +5,7 @@
  */
 import * as store from './store.js';
 import { VaultLockedError, uuid } from './store.js';
-import { STEPS, ALL_FIELDS } from './schema.js';
+import { STEPS, stepsFor } from './schema.js';
 import { PdfDocument, buildZip } from './report.js';
 import { sendPratica, ping } from './invio.js';
 
@@ -238,7 +238,10 @@ function renderList() {
 /* ───────────────────────── editor ───────────────────────── */
 async function newPratica() {
     if (!unlocked) return bridge?.unlock();
-    current = { id: uuid(), stato: 'bozza', createdAt: Date.now(), data: { data_ora: localNow(), urgenza: 'Ordinaria' }, files: [], firma: null };
+    const modello = await ask('Nuovo verbale', 'Che cosa devi redigere?',
+        [{ text: 'Annulla', value: null, class: 'btn-outline' }, { text: 'Sopralluogo', value: 'sopralluogo', class: 'btn-primary' }, { text: 'Multa', value: 'sanzione', class: 'btn-primary' }]);
+    if (!modello) return;
+    current = { id: uuid(), stato: 'bozza', createdAt: Date.now(), data: { data_ora: localNow(), ...(modello === 'sanzione' ? { modello } : { urgenza: 'Ordinaria' }) }, files: [], firma: null };
     step = 0;
     dirty = true;
     if (!(await flush())) { current = null; return; }
@@ -251,7 +254,7 @@ async function openPratica(id) {
         const p = await store.getPratica(id);
         if (!p) return toast('Pratica non trovata.', 'error');
         current = p;
-        step = p.stato === 'bozza' ? 0 : STEPS.length - 1;
+        step = p.stato === 'bozza' ? 0 : stepsFor(p.data).length - 1;
         dirty = false;
         openEditor();
     } catch (err) { handleError(err); }
@@ -265,14 +268,15 @@ function openEditor() {
 function missing(p) {
     const out = [];
     const d = p.data;
-    for (const f of ALL_FIELDS) {
+    for (const f of stepsFor(d).flatMap((s) => s.groups.flatMap((g) => g.fields.map((x) => ({ ...x, step: s.id }))))) {
         if (!f.required) continue;
         const v = d[f.id];
         if (f.id === 'indirizzo') { if (!v && !(d.lat && d.lon)) out.push({ step: f.step, text: 'Indirizzo oppure posizione GPS' }); }
         else if (!v || (Array.isArray(v) && !v.length)) out.push({ step: f.step, text: f.type === 'checks' ? 'Almeno una violazione riscontrata' : f.label });
         else if (f.minLength && v.trim().length < f.minLength) out.push({ step: f.step, text: `${f.label} (almeno ${f.minLength} caratteri)` });
     }
-    if (!p.files.some((f) => f.kind === 'foto')) out.push({ step: 'allegati', text: 'Almeno una fotografia' });
+    if (d.modello === 'sanzione' && d.contestazione === 'No' && !d.motivo_mancata) out.push({ step: 'accertamenti', text: 'Motivo della mancata contestazione' });
+    if (d.modello !== 'sanzione' && !p.files.some((f) => f.kind === 'foto')) out.push({ step: 'allegati', text: 'Almeno una fotografia' });
     if (!p.firma) out.push({ step: 'invio', text: 'Firma dell\'agente' });
     if (!d.dichiarazione) out.push({ step: 'invio', text: 'Conferma della dichiarazione' });
     if (!profile?.nome || !profile?.matricola) out.push({ step: 'profilo', text: 'Dati dell\'agente (sezione Profilo)' });
@@ -313,10 +317,11 @@ function fieldControl(f) {
 
 function renderStep() {
     if (!current) return;
-    const s = STEPS[step];
+    const steps = stepsFor(current.data);
+    const s = steps[step];
     $('#editor-title').textContent = placeOf(current.data);
     const gaps = new Set(missing(current).map((m) => m.step));
-    $('#editor-steps').replaceChildren(...STEPS.map((x, i) => h('li', {}, h('button', {
+    $('#editor-steps').replaceChildren(...steps.map((x, i) => h('li', {}, h('button', {
         type: 'button', 'aria-current': i === step ? 'step' : null, class: gaps.has(x.id) ? 'todo' : 'done',
         onclick: async () => { step = i; await flush(); renderStep(); window.scrollTo(0, 0); }
     }, h('b', {}, String(i + 1)), h('span', {}, x.label)))));
@@ -330,7 +335,7 @@ function renderStep() {
     if (s.id === 'allegati') body.append(renderFiles());
     if (s.id === 'invio') body.append(...renderSubmit());
     $('#btn-prev').disabled = step === 0;
-    $('#btn-next').hidden = step === STEPS.length - 1;
+    $('#btn-next').hidden = step === steps.length - 1;
 }
 
 /* ───────────────────────── GPS ───────────────────────── */
@@ -349,7 +354,7 @@ function captureGps(silent) {
         if (current !== target || !target || target.stato !== 'bozza' || (silent && target.data.lat)) return;
         Object.assign(target.data, { lat: gpsFix.lat, lon: gpsFix.lon, precisione: String(gpsFix.acc) });
         markDirty();
-        if (STEPS[step].id === 'luogo') renderStep();
+        if (stepsFor(current.data)[step].id === 'luogo') renderStep();
         if (!silent) toast(`Posizione acquisita (±${gpsFix.acc} m).`, 'ok');
     }, (err) => {
         if (!silent) toast(err.code === 1 ? 'Permesso di posizione negato: abilitalo nelle impostazioni del browser.' : 'Posizione non disponibile: riprova all\'aperto.', 'error');
@@ -417,7 +422,7 @@ async function drainPicks() {
                 await persist(current);
             }
             pendingPicks.shift();
-            if (open) { setSaveState('Salvato sul dispositivo (cifrato)', 'ok'); if (STEPS[step].id === 'allegati') renderStep(); }
+            if (open) { setSaveState('Salvato sul dispositivo (cifrato)', 'ok'); if (stepsFor(current.data)[step].id === 'allegati') renderStep(); }
         }
     } finally {
         adding = 0;
@@ -531,7 +536,7 @@ function updateChecklist() {
         ? h('div', { class: 'alert alert-warn' }, h('strong', {}, 'Per inviare mancano:'),
             h('ul', {}, gaps.map((g) => h('li', {}, h('button', { type: 'button', class: 'link', onclick: () => {
                 if (g.step === 'profilo') return go('impostazioni');
-                step = STEPS.findIndex((s) => s.id === g.step);
+                step = stepsFor(current.data).findIndex((s) => s.id === g.step);
                 renderStep();
             } }, g.text)))))
         : h('div', { class: 'alert alert-ok' }, 'Verbale completo: puoi inviarlo all\'Ente.'));
@@ -547,7 +552,7 @@ function renderSubmit() {
         signaturePad(),
         h('label', { class: 'declaration' }, h('input', { type: 'checkbox', checked: Boolean(p.data.dichiarazione), disabled: !draft,
             onchange: (e) => { p.data.dichiarazione = e.target.checked; markDirty(); updateChecklist(); } }),
-            h('span', {}, 'Dichiaro che quanto riportato corrisponde a quanto accertato nel corso del sopralluogo.')));
+            h('span', {}, 'Dichiaro che quanto riportato corrisponde a quanto accertato nel corso del servizio.')));
 
     const actions = h('section', { class: 'card' },
         h('h3', {}, 'Invio all\'Ente'),
@@ -606,13 +611,13 @@ async function buildReport(p, author) {
     const who = p.agente || author || {};
     const pdf = new PdfDocument(`${who.ente || 'Comune'}${who.ufficio ? ' - ' + who.ufficio : ''}`,
         'Documento riservato - contiene dati personali e può contenere atti di polizia giudiziaria.');
-    pdf.title('VERBALE DI SOPRALLUOGO');
+    pdf.title(d.modello === 'sanzione' ? 'VERBALE DI ACCERTAMENTO E CONTESTAZIONE' : 'VERBALE DI SOPRALLUOGO');
     pdf.paragraph(`Riferimento interno: ${p.id}`, 8.5);
     pdf.section('Agente verbalizzante');
     pdf.field('Cognome e nome', who.nome);
     pdf.field('Matricola', who.matricola);
     pdf.field('Qualifica', who.qualifica);
-    for (const s of STEPS) {
+    for (const s of stepsFor(d)) {
         for (const g of s.groups) {
             const filled = g.fields.filter((f) => d[f.id] && (!Array.isArray(d[f.id]) || d[f.id].length));
             if (!filled.length) continue;
@@ -634,7 +639,7 @@ async function buildReport(p, author) {
         });
     }
     pdf.section('Sottoscrizione');
-    pdf.paragraph(d.dichiarazione ? 'L\'agente dichiara che quanto riportato corrisponde a quanto accertato nel corso del sopralluogo.' : 'BOZZA non sottoscritta.');
+    pdf.paragraph(d.dichiarazione ? 'L\'agente dichiara che quanto riportato corrisponde a quanto accertato nel corso del servizio.' : 'BOZZA non sottoscritta.');
     if (p.firma) {
         const img = new Image();
         img.src = p.firma;
@@ -654,7 +659,7 @@ async function buildReport(p, author) {
     return pdf.build();
 }
 
-const baseName = (p) => `sopralluogo_${(p.data.data_ora || '').slice(0, 10)}_${p.id.slice(0, 8)}`;
+const baseName = (p) => `${p.data.modello === 'sanzione' ? 'multa' : 'sopralluogo'}_${(p.data.data_ora || '').slice(0, 10)}_${p.id.slice(0, 8)}`;
 
 async function exportPdf() {
     await flush();
@@ -688,7 +693,7 @@ const wireData = (p, agente) => ({
 });
 
 /** Vista leggibile (etichette e valori) usata dalla pagina ufficio. */
-const sections = (d) => STEPS.flatMap((s) => s.groups).map((g) => ({
+const sections = (d) => stepsFor(d).flatMap((s) => s.groups).map((g) => ({
     titolo: g.title,
     campi: g.fields.filter((f) => d[f.id] && (!Array.isArray(d[f.id]) || d[f.id].length))
         .map((f) => [f.label, f.type === 'datetime-local' ? fmtDate(d[f.id]) : Array.isArray(d[f.id]) ? d[f.id].join('\n') : d[f.id]])
@@ -708,7 +713,7 @@ async function submit() {
         p.agente = { nome: profile.nome, matricola: profile.matricola, qualifica: profile.qualifica, ente: profile.ente, ufficio: profile.ufficio };
         // Il PDF è generato una sola volta: i tentativi successivi riprendono con la stessa impronta.
         const bytes = await buildReport(p, p.agente);
-        const verbale = { id: uuid(), name: 'verbale.pdf', mime: 'application/pdf', size: bytes.length, sha256: await sha256(bytes), kind: 'verbale', caption: 'Verbale di sopralluogo', addedAt: new Date().toISOString(), gps: null, thumb: null };
+        const verbale = { id: uuid(), name: 'verbale.pdf', mime: 'application/pdf', size: bytes.length, sha256: await sha256(bytes), kind: 'verbale', caption: p.data.modello === 'sanzione' ? 'Verbale di contestazione' : 'Verbale di sopralluogo', addedAt: new Date().toISOString(), gps: null, thumb: null };
         await store.saveFile(verbale.id, p.id, bytes.buffer);
         p.files.push(verbale);
         p.stato = 'in_coda';
