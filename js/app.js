@@ -418,6 +418,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         './js/schema.js',
         './js/report.js',
         './js/invio.js',
+        './js/norme.js',
+        './js/sicuro.js',
         './PA_PWA.webmanifest',
         './icon.png',
         './Res-PA-manifest.json',

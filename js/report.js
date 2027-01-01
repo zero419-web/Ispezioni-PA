@@ -2,6 +2,7 @@
  * 📄 Generazione del verbale PDF e del pacchetto ZIP, senza librerie esterne.
  * Licenza: EUPL v1.2.
  */
+import { pdfLock, zipSeal } from './sicuro.js';
 
 // Larghezze AFM di Helvetica per i caratteri ASCII 32..126 (millesimi di em)
 const W = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
@@ -111,7 +112,28 @@ export class PdfDocument {
         }
         this.y -= 10;
     }
-    build() {
+    async buildLocked(password) {
+        const lock = await pdfLock(password);
+        lock.pages = [];
+        for (const s of this.streams()) lock.pages.push(await lock.seal(s));
+        lock.images = [];
+        for (const i of this.images) lock.images.push({ ...i, bytes: await lock.seal(i.bytes) });
+        return this.build(lock);
+    }
+    streams() {
+        return this.pages.map((page, i) => {
+            const saved = this.page, n = page.ops.length;
+            this.page = page;
+            this.write(this.header, this.margin, this.height - 32, 8, false, '0.4 0.4 0.45');
+            this.write(this.footer, this.margin, 28, 7.5, false, '0.4 0.4 0.45');
+            this.write(`Pagina ${i + 1} di ${this.pages.length}`, this.width - this.margin - 62, 28, 7.5, false, '0.4 0.4 0.45');
+            this.page = saved;
+            const out = new TextEncoder().encode(page.ops.join('\n'));
+            page.ops.length = n;
+            return out;
+        });
+    }
+    build(lock = null) {
         const enc = new TextEncoder();
         const objects = [];
         const add = (parts) => objects.push(parts.map((p) => (typeof p === 'string' ? enc.encode(p) : p)));
@@ -121,22 +143,18 @@ export class PdfDocument {
         add([`<< /Type /Pages /Count ${this.pages.length} /Kids [${this.pages.map((_, i) => `${pageStart + i * 2} 0 R`).join(' ')}] >>`]);
         add(['<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>']);
         add(['<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>']);
-        for (const img of this.images) {
+        for (const img of lock ? lock.images : this.images) {
             add([`<< /Type /XObject /Subtype /Image /Width ${img.w} /Height ${img.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.bytes.length} >>\nstream\n`, img.bytes, '\nendstream']);
         }
         const xobjects = this.images.map((_, i) => `/I${i + 1} ${imageStart + i} 0 R`).join(' ');
+        const streams = lock ? lock.pages : this.streams();
         this.pages.forEach((page, i) => {
-            const saved = this.page;
-            this.page = page;
-            this.write(this.header, this.margin, this.height - 32, 8, false, '0.4 0.4 0.45');
-            this.write(this.footer, this.margin, 28, 7.5, false, '0.4 0.4 0.45');
-            this.write(`Pagina ${i + 1} di ${this.pages.length}`, this.width - this.margin - 62, 28, 7.5, false, '0.4 0.4 0.45');
-            this.page = saved;
-            const stream = enc.encode(page.ops.join('\n'));
+            const stream = streams[i];
             add([`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${this.width} ${this.height}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> /XObject << ${xobjects} >> >> /Contents ${pageStart + i * 2 + 1} 0 R >>`]);
             add([`<< /Length ${stream.length} >>\nstream\n`, stream, '\nendstream']);
         });
-        const chunks = [enc.encode('%PDF-1.4\n')];
+        if (lock) add([lock.dict]);
+        const chunks = [enc.encode(lock ? '%PDF-1.7\n' : '%PDF-1.4\n')];
         let offset = chunks[0].length;
         const offsets = [];
         const push = (b) => { chunks.push(b); offset += b.length; };
@@ -149,7 +167,7 @@ export class PdfDocument {
         const xref = offset;
         push(enc.encode(`xref\n0 ${objects.length + 1}\n0000000000 65535 f \n` +
             offsets.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('') +
-            `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`));
+            `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R${lock ? ` /Encrypt ${objects.length} 0 R /ID [<${lock.id}> <${lock.id}>]` : ''} >>\nstartxref\n${xref}\n%%EOF`));
         return concat(chunks);
     }
 }
@@ -172,7 +190,7 @@ const crc32 = (b) => {
 };
 
 /** ZIP senza compressione (foto e PDF sono già compressi). `entries` = [{ name, bytes }] */
-export function buildZip(entries) {
+export async function buildZip(entries, password = '') {
     const enc = new TextEncoder();
     const local = [], central = [];
     let offset = 0;
@@ -181,22 +199,26 @@ export function buildZip(entries) {
     const date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
     for (const { name, bytes } of entries) {
         const nameBytes = enc.encode(name);
-        const crc = crc32(bytes);
+        const crc = password ? 0 : crc32(bytes);
+        const body = password ? await zipSeal(password, bytes) : bytes;
+        // Campo AES (0x9901): AE-2, chiave a 256 bit, contenuto non compresso
+        const extra = password ? new Uint8Array([1, 0x99, 7, 0, 2, 0, 0x41, 0x45, 3, 0, 0]) : new Uint8Array(0);
         const head = (size, sig, isCentral) => {
             const v = new DataView(new ArrayBuffer(size));
             v.setUint32(0, sig, true);
             let p = 4;
             if (isCentral) { v.setUint16(p, 20, true); p += 2; }
-            v.setUint16(p, 20, true); v.setUint16(p + 2, 0x0800, true); v.setUint16(p + 4, 0, true);
+            v.setUint16(p, password ? 51 : 20, true); v.setUint16(p + 2, password ? 0x0801 : 0x0800, true); v.setUint16(p + 4, password ? 99 : 0, true);
             v.setUint16(p + 6, time, true); v.setUint16(p + 8, date, true);
-            v.setUint32(p + 10, crc, true); v.setUint32(p + 14, bytes.length, true); v.setUint32(p + 18, bytes.length, true);
+            v.setUint32(p + 10, crc, true); v.setUint32(p + 14, body.length, true); v.setUint32(p + 18, bytes.length, true);
             v.setUint16(p + 22, nameBytes.length, true);
+            v.setUint16(p + 24, extra.length, true);
             if (isCentral) v.setUint32(42, offset, true);
             return new Uint8Array(v.buffer);
         };
-        local.push(head(30, 0x04034b50, false), nameBytes, bytes);
-        central.push(head(46, 0x02014b50, true), nameBytes);
-        offset += 30 + nameBytes.length + bytes.length;
+        local.push(head(30, 0x04034b50, false), nameBytes, extra, body);
+        central.push(head(46, 0x02014b50, true), nameBytes, extra);
+        offset += 30 + nameBytes.length + extra.length + body.length;
     }
     const dir = concat(central);
     const end = new DataView(new ArrayBuffer(22));

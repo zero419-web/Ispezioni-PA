@@ -17,7 +17,7 @@ async function call(action, profile, { params = {}, body, type, timeout = 90000 
     try {
         res = await fetch(`${API}?${query}`, {
             method: 'POST',
-            headers: { 'X-Matricola': profile.matricola, 'X-Token': profile.token, ...(type ? { 'Content-Type': type } : {}) },
+            headers: { 'X-Matricola': profile.matricola, 'X-Token': profile.token || '', ...(type ? { 'Content-Type': type } : {}) },
             body,
             cache: 'no-store',
             credentials: 'omit',

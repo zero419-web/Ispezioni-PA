@@ -4,6 +4,9 @@
  * I riferimenti normativi sono indicativi e vanno verificati dall'ufficio competente.
  * Licenza: EUPL v1.2.
  */
+import { NORME, LISTE, VIOLAZIONI, PROVVEDIMENTI } from './norme.js';
+
+const combo = (id) => ({ type: 'combo', options: LISTE[id] });
 const persona = (prefix, title) => ({
     title,
     fields: [
@@ -23,7 +26,7 @@ export const STEPS = [
           options: ['Iniziativa d\'ufficio', 'Segnalazione di cittadino', 'Esposto', 'Richiesta dell\'Ufficio Tecnico', 'Delega dell\'Autorità Giudiziaria'] },
         { id: 'riferimento', label: 'Protocollo o riferimento della segnalazione' },
         { id: 'urgenza', label: 'Priorità', type: 'select', options: ['Ordinaria', 'Alta', 'Urgente (pericolo o lavori in corso)'] },
-        { id: 'operatori', label: 'Altro personale intervenuto' }
+        { id: 'operatori', label: 'Altro personale intervenuto', ...combo('operatori') }
     ] }] },
     { id: 'luogo', label: 'Luogo', groups: [
         { title: 'Ubicazione', fields: [
@@ -40,7 +43,7 @@ export const STEPS = [
             { id: 'foglio', label: 'Foglio', inputmode: 'numeric' },
             { id: 'particella', label: 'Particella / Mappale' },
             { id: 'subalterno', label: 'Subalterno' },
-            { id: 'destinazione', label: 'Destinazione urbanistica' },
+            { id: 'destinazione', label: 'Destinazione urbanistica', ...combo('destinazione') },
             { id: 'vincoli', label: 'Vincoli sull\'area', type: 'checks', wide: true,
               options: ['Paesaggistico', 'Idrogeologico', 'Sismico', 'Archeologico / culturale', 'Area naturale protetta', 'Fascia di rispetto', 'Demanio'] }
         ] }
@@ -57,36 +60,20 @@ export const STEPS = [
     ] },
     { id: 'accertamenti', label: 'Accertamenti', groups: [
         { title: 'Violazioni riscontrate (da verificare)', fields: [
-            { id: 'violazioni', label: 'Seleziona tutte quelle pertinenti', type: 'checks', wide: true, required: true, options: [
-                'Opere in assenza di permesso di costruire (art. 31 DPR 380/2001)',
-                'Opere in totale difformità o con variazioni essenziali (artt. 31-32 DPR 380/2001)',
-                'Opere in parziale difformità (art. 34 DPR 380/2001)',
-                'Ristrutturazione edilizia abusiva (art. 33 DPR 380/2001)',
-                'Interventi in assenza o difformità da SCIA (art. 37 DPR 380/2001)',
-                'Lottizzazione abusiva (art. 30 DPR 380/2001)',
-                'Opere in area vincolata senza autorizzazione paesaggistica (art. 181 D.Lgs. 42/2004)',
-                'Occupazione abusiva di suolo pubblico o demaniale',
-                'Deposito o abbandono di rifiuti (D.Lgs. 152/2006)',
-                'Altra violazione (descrivere)'
-            ] }
+            { id: 'violazioni', label: 'Seleziona tutte quelle pertinenti', type: 'checks', wide: true, required: true, options: VIOLAZIONI },
+            { id: 'violazioni_altro', label: 'Altra violazione non in elenco (scrivi a mano)', wide: true }
         ] },
         { title: 'Stato dei luoghi', fields: [
             { id: 'stato_lavori', label: 'Stato dei lavori', type: 'select', options: ['In corso', 'Sospesi', 'Ultimati', 'Non determinabile'] },
             { id: 'superficie', label: 'Superficie stimata (m²)', inputmode: 'decimal' },
             { id: 'volume', label: 'Volume stimato (m³)', inputmode: 'decimal' },
             { id: 'altezza', label: 'Altezza / Piani' },
-            { id: 'materiali', label: 'Materiali e tipologia costruttiva', wide: true },
-            { id: 'titolo', label: 'Titoli edilizi esibiti o verificati', wide: true },
+            { id: 'materiali', label: 'Materiali e tipologia costruttiva', ...combo('materiali'), wide: true },
+            { id: 'titolo', label: 'Titoli edilizi esibiti o verificati', ...combo('titolo'), wide: true },
             { id: 'descrizione', label: 'Descrizione dei fatti accertati', type: 'textarea', required: true, minLength: 30, wide: true, rows: 8 }
         ] },
         { title: 'Provvedimenti', fields: [
-            { id: 'provvedimenti', label: 'Atti compiuti o proposti', type: 'checks', wide: true, options: [
-                'Comunicazione di notizia di reato (art. 347 c.p.p.)',
-                'Sequestro (art. 321 c.p.p.)',
-                'Proposta di sospensione dei lavori (art. 27 DPR 380/2001)',
-                'Segnalazione all\'Ufficio Tecnico',
-                'Diffida / invito a presentare documentazione'
-            ] },
+            { id: 'provvedimenti', label: 'Atti compiuti o proposti', type: 'checks', wide: true, options: PROVVEDIMENTI },
             { id: 'note', label: 'Note per l\'ufficio', type: 'textarea', wide: true }
         ] }
     ] },
@@ -99,7 +86,8 @@ export const SANZIONE = [
     { id: 'intervento', label: 'Violazione', groups: [{ title: 'Accertamento', fields: [
         F('data_ora', 'Data e ora della violazione', { type: 'datetime-local', required: true }),
         F('tipo', 'Materia', { type: 'select', required: true, options: ['Codice della Strada', 'Regolamento comunale', 'Ordinanza sindacale', 'Commercio', 'Rifiuti e ambiente', 'Altro'] }),
-        F('norma', 'Norma violata (articolo e comma)', { required: true }),
+        F('norma', 'Norma violata', { type: 'combo', options: NORME, required: true, wide: true }),
+        F('comma', 'Comma / lettera'),
         F('descrizione', 'Fatto contestato', { type: 'textarea', required: true, minLength: 30, wide: true, rows: 6 })
     ] }] },
     { id: 'luogo', label: 'Luogo', groups: [STEPS[1].groups[0], STEPS[1].groups[1]] },
@@ -109,13 +97,13 @@ export const SANZIONE = [
     { id: 'accertamenti', label: 'Sanzione', groups: [
         { title: 'Contestazione', fields: [
             F('contestazione', 'Contestazione immediata', { type: 'select', required: true, options: ['Sì', 'No'] }),
-            F('motivo_mancata', 'Motivo della mancata contestazione immediata', { wide: true }),
+            F('motivo_mancata', 'Motivo della mancata contestazione immediata', { wide: true, ...combo('motivo_mancata') }),
             F('dichiarazioni', 'Dichiarazioni del trasgressore', { type: 'textarea', wide: true }) ] },
         { title: 'Importi e pagamento (da verificare sulla norma)', fields: [
             F('importo', 'Importo in misura ridotta (€)', { required: true, inputmode: 'decimal' }),
-            F('pagamento', 'Termini e modalità di pagamento', { type: 'textarea', required: true, wide: true }),
-            F('ricorso', 'Autorità e termini per ricorso o scritti difensivi', { type: 'textarea', required: true, wide: true }),
-            F('accessorie', 'Sanzioni accessorie', { wide: true }), F('punti', 'Punti patente', { inputmode: 'numeric' }) ] }
+            F('pagamento', 'Termini e modalità di pagamento', { ...combo('pagamento'), required: true, wide: true }),
+            F('ricorso', 'Autorità e termini per ricorso o scritti difensivi', { ...combo('ricorso'), required: true, wide: true }),
+            F('accessorie', 'Sanzioni accessorie', { wide: true, ...combo('accessorie') }), F('punti', 'Punti patente', { ...combo('punti') }) ] }
     ] },
     STEPS[4], STEPS[5]
 ];

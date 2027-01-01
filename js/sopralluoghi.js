@@ -220,7 +220,7 @@ function renderHome() {
         stat(ok.filter((p) => p.stato === 'inviata').length, 'Inviate', 'inviata'));
     $('#home-list').replaceChildren(...(cache.length ? cache.slice(0, 5).map(card)
         : [h('li', { class: 'empty' }, 'Nessun sopralluogo registrato. Tocca "Nuovo sopralluogo" per iniziare.')]));
-    $('#profile-warning').hidden = Boolean(profile?.nome && profile?.matricola && profile?.token);
+    $('#profile-warning').hidden = Boolean(profile?.nome && profile?.matricola);
 }
 
 function renderList() {
@@ -272,6 +272,7 @@ function missing(p) {
         if (!f.required) continue;
         const v = d[f.id];
         if (f.id === 'indirizzo') { if (!v && !(d.lat && d.lon)) out.push({ step: f.step, text: 'Indirizzo oppure posizione GPS' }); }
+        else if (f.id === 'violazioni' && d.violazioni_altro?.trim()) continue;
         else if (!v || (Array.isArray(v) && !v.length)) out.push({ step: f.step, text: f.type === 'checks' ? 'Almeno una violazione riscontrata' : f.label });
         else if (f.minLength && v.trim().length < f.minLength) out.push({ step: f.step, text: `${f.label} (almeno ${f.minLength} caratteri)` });
     }
@@ -283,20 +284,17 @@ function missing(p) {
     return out;
 }
 
+/** Opzioni piatte da lista semplice o da gruppi { g, v }. */
+function flatOptions(options) {
+    return (options || []).flatMap((o) => (o && Array.isArray(o.v) ? o.v : o));
+}
+
 function fieldControl(f) {
     const d = current.data;
     const ro = current.stato !== 'bozza';
     const id = `f-${f.id}`;
     const set = (v) => { d[f.id] = v; markDirty(); };
-    if (f.type === 'checks') {
-        const selected = new Set(d[f.id] || []);
-        return h('fieldset', { class: 'field wide checks' },
-            h('legend', {}, f.label, f.required ? h('em', {}, ' *') : null),
-            f.options.map((o) => h('label', {}, h('input', { type: 'checkbox', checked: selected.has(o), disabled: ro, onchange: (e) => {
-                e.target.checked ? selected.add(o) : selected.delete(o);
-                set(f.options.filter((x) => selected.has(x)));
-            } }), h('span', {}, o))));
-    }
+    if (f.type === 'checks') return checksControl(f, set, ro);
     const common = { id, disabled: ro, value: d[f.id] || '', oninput: (e) => { set(e.target.value); check(e.target); } };
     const hint = h('small', { class: 'hint', hidden: true });
     function check(el) {
@@ -305,6 +303,7 @@ function fieldControl(f) {
         hint.hidden = !bad;
         hint.textContent = 'Codice non valido: controlla (puoi comunque proseguire).';
     }
+    if (f.type === 'combo') return comboControl(f, common, set);
     let control;
     if (f.type === 'textarea') control = h('textarea', { ...common, rows: f.rows || 3, maxlength: 20000 });
     else if (f.type === 'select') {
@@ -313,6 +312,111 @@ function fieldControl(f) {
     } else control = h('input', { ...common, type: f.type === 'datetime-local' ? f.type : 'text', inputmode: f.inputmode, maxlength: 250, autocomplete: 'off' });
     if (f.type === 'cf') { control.setAttribute('autocapitalize', 'characters'); check(control); }
     return h('div', { class: `field${f.wide ? ' wide' : ''}` }, h('label', { for: id }, f.label, f.required ? h('em', {}, ' *') : null), control, hint);
+}
+
+const filterBox = (run) => h('input', { type: 'search', class: 'checks-filter', placeholder: '🔎 Cerca nell’elenco…', 'aria-label': 'Cerca nell’elenco', oninput: (e) => run(e.target.value.trim().toLowerCase(), e.target) });
+
+/**
+ * Checkbox professionali: supportano lista piatta o gruppi { g, v }.
+ * Ricerca, intestazioni di sezione, voci sempre selezionabili.
+ */
+function checksControl(f, set, ro) {
+    const all = flatOptions(f.options);
+    const selected = new Set((current.data[f.id] || []).filter((x) => typeof x === 'string'));
+    // conserva voci già salvate non più in elenco (pratiche vecchie)
+    const extras = [...selected].filter((x) => !all.includes(x));
+
+    const apply = () => {
+        const ordered = [...all.filter((x) => selected.has(x)), ...extras.filter((x) => selected.has(x))];
+        set(ordered);
+    };
+
+    const item = (o) => h('label', { class: 'check-item', 'data-text': o.toLowerCase() },
+        h('input', {
+            type: 'checkbox',
+            checked: selected.has(o),
+            disabled: ro,
+            onchange: (e) => {
+                e.target.checked ? selected.add(o) : selected.delete(o);
+                apply();
+            }
+        }),
+        h('span', {}, o)
+    );
+
+    const sections = [];
+    const isGrouped = f.options?.some((o) => o && Array.isArray(o.v));
+    if (isGrouped) {
+        for (const grp of f.options) {
+            if (!grp?.v?.length) continue;
+            sections.push(h('div', { class: 'check-group', 'data-group': grp.g },
+                h('div', { class: 'check-group-title' }, grp.g),
+                h('div', { class: 'check-list' }, grp.v.map(item))
+            ));
+        }
+    } else {
+        sections.push(h('div', { class: 'check-list' }, all.map(item)));
+    }
+    if (extras.length) {
+        sections.push(h('div', { class: 'check-group' },
+            h('div', { class: 'check-group-title' }, 'Già selezionate (non più in elenco)'),
+            h('div', { class: 'check-list' }, extras.map(item))
+        ));
+    }
+
+    const body = h('div', { class: 'checks-body' }, ...sections);
+    const filter = all.length > 8 && !ro
+        ? filterBox((q) => {
+            body.querySelectorAll('.check-item').forEach((l) => {
+                l.hidden = q !== '' && !(l.dataset.text || '').includes(q);
+            });
+            body.querySelectorAll('.check-group').forEach((g) => {
+                const any = [...g.querySelectorAll('.check-item')].some((l) => !l.hidden);
+                g.hidden = q !== '' && !any;
+            });
+        })
+        : null;
+
+    return h('fieldset', { class: 'field wide checks' },
+        h('legend', {}, f.label, f.required ? h('em', {}, ' *') : null),
+        filter,
+        body
+    );
+}
+
+/** Elenco precompilato; in fondo «Altro» apre il campo a mano. Il valore resta una stringa. */
+function comboControl(f, common, set) {
+    const value = current.data[f.id] || '';
+    const all = flatOptions(f.options);
+    const manual = value !== '' && !all.includes(value);
+    const input = h('input', { type: 'text', value: manual ? value : '', disabled: common.disabled, maxlength: 500, placeholder: 'Scrivi qui', 'aria-label': `${f.label} (a mano)`, hidden: !manual, oninput: (e) => set(e.target.value) });
+    const option = (o) => h('option', { value: o }, o);
+    const select = h('select', { id: common.id, disabled: common.disabled, onchange: (e) => {
+        const other = e.target.value === '__altro';
+        input.hidden = !other;
+        set(other ? input.value : e.target.value);
+        if (other) input.focus();
+    } });
+    const fill = (q = '') => {
+        const ok = (o) => !q || o.toLowerCase().includes(q) || o === select.value;
+        const keep = select.value;
+        const nodes = [h('option', { value: '' }, 'Seleziona…')];
+        for (const o of f.options || []) {
+            if (o && Array.isArray(o.v)) {
+                const kids = o.v.filter(ok).map(option);
+                if (kids.length) nodes.push(h('optgroup', { label: o.g }, kids));
+            } else if (typeof o === 'string' && ok(o)) {
+                nodes.push(option(o));
+            }
+        }
+        nodes.push(h('option', { value: '__altro' }, 'Altro (scrivi a mano)'));
+        select.replaceChildren(...nodes);
+        select.value = keep;
+    };
+    fill();
+    select.value = manual ? '__altro' : value;
+    return h('div', { class: `field${f.wide ? ' wide' : ''}` }, h('label', { for: common.id }, f.label, f.required ? h('em', {}, ' *') : null),
+        all.length > 12 && !common.disabled ? filterBox(fill) : null, select, input);
 }
 
 function renderStep() {
@@ -606,7 +710,7 @@ async function removeCurrent() {
 }
 
 /* ───────────────────────── PDF e ZIP ───────────────────────── */
-async function buildReport(p, author) {
+async function buildReport(p, author, password = '') {
     const d = p.data;
     const who = p.agente || author || {};
     const pdf = new PdfDocument(`${who.ente || 'Comune'}${who.ufficio ? ' - ' + who.ufficio : ''}`,
@@ -656,32 +760,64 @@ async function buildReport(p, author) {
             pdf.image({ bytes: dataUrlBytes(jpg.url), w: jpg.w, h: jpg.h }, pdf.inner, 310, `Foto ${i + 1}: ${f.caption || f.name} - ${fmtDate(f.addedAt)}`);
         }
     }
-    return pdf.build();
+    return password ? pdf.buildLocked(password) : pdf.build();
 }
 
 const baseName = (p) => `${p.data.modello === 'sanzione' ? 'multa' : 'sopralluogo'}_${(p.data.data_ora || '').slice(0, 10)}_${p.id.slice(0, 8)}`;
 
+async function askPassword() {
+    const field = () => h('input', { type: 'text', maxlength: 64, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+    const a = field(), b = field(), note = h('p', { class: 'note' }, 'Almeno 12 caratteri. Non viene salvata: se la perdi il file non si apre.');
+    const gen = h('button', { type: 'button', class: 'btn btn-outline btn-sm', onclick: () => {
+        const abc = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+        a.value = b.value = Array.from(crypto.getRandomValues(new Uint32Array(16)), (n) => abc[n % abc.length]).join('');
+    } }, '🎲 Genera');
+    const body = h('div', { class: 'field' }, h('label', {}, 'Password', a), h('label', {}, 'Ripeti password', b), gen, note);
+    for (;;) {
+        if (!(await ask('🔐 Proteggi il file', body, [{ text: 'Annulla', value: null, class: 'btn-outline' }, { text: 'Crea', value: true, class: 'btn-primary' }]))) return null;
+        if (a.value.length >= 12 && a.value === b.value) return a.value;
+        note.textContent = '⚠️ Servono almeno 12 caratteri, uguali nei due campi.';
+    }
+}
+
+async function deliver(name, bytes, mime, password) {
+    const file = new File([bytes], name, { type: mime });
+    const share = Boolean(navigator.canShare?.({ files: [file] }));
+    const body = h('div', {},
+        h('p', {}, 'Manda il file su un canale e la password su un altro (es. file su WhatsApp, password via SMS).'),
+        h('p', { class: 'mono' }, password),
+        h('a', { class: 'btn btn-outline btn-sm', href: `sms:?&body=${encodeURIComponent('Password del file: ' + password)}` }, '✉️ Password via SMS'));
+    const choice = await ask('File protetto pronto', body, [{ text: 'Chiudi', value: null, class: 'btn-outline' }, { text: '💾 Scarica', value: 'save', class: 'btn-primary' },
+        ...(share ? [{ text: '📤 Condividi', value: 'share', class: 'btn-primary' }] : [])]);
+    if (choice === 'save') download(name, bytes, mime);
+    if (choice === 'share') {
+        try { await navigator.share({ files: [file] }); }
+        catch (err) { if (err.name !== 'AbortError') { download(name, bytes, mime); toast('Condivisione non riuscita: file scaricato, allegalo a mano.'); } }
+    }
+}
+
 async function exportPdf() {
+    const password = await askPassword();
+    if (!password) return;
     await flush();
-    download(`${baseName(current)}.pdf`, await buildReport(current, profile), 'application/pdf');
+    await deliver(`${baseName(current)}.pdf`, await buildReport(current, profile, password), 'application/pdf', password);
 }
 
 async function exportZip() {
-    const ok = await ask('Esportare il pacchetto?', 'Il file ZIP NON è cifrato. Trasmettilo solo con i canali dell\'Ente (es. PEC) ed eliminalo poi dal dispositivo.',
-        [{ text: 'Annulla', value: null, class: 'btn-outline' }, { text: 'Esporta', value: true, class: 'btn-primary' }]);
-    if (!ok) return;
+    const password = await askPassword();
+    if (!password) return;
     await flush();
     const p = current;
     const entries = [{ name: 'verbale.pdf', bytes: await buildReport(p, profile) }];
     const files = p.files.filter((f) => f.kind !== 'verbale');
     for (const [i, f] of files.entries()) {
-        entries.push({ name: `allegati/${String(i + 1).padStart(2, '0')}_${f.name.replace(/[^\p{L}\p{N}._ -]/gu, '_')}`, bytes: await store.readFile(f.id) });
+        entries.push({ name: `allegati/${String(i + 1).padStart(2, '0')}${(f.name.match(/\.[a-z0-9]{1,5}$/i) || [''])[0]}`, bytes: await store.readFile(f.id) });
     }
     entries.push({ name: 'dati.json', bytes: new TextEncoder().encode(JSON.stringify(wireData(p, p.agente || profile), null, 2)) });
     const sums = [];
     for (const e of entries) sums.push(`${await sha256(e.bytes)}  ${e.name}`);
     entries.push({ name: 'SHA256SUMS.txt', bytes: new TextEncoder().encode(sums.join('\n') + '\n') });
-    download(`${baseName(p)}.zip`, buildZip(entries), 'application/zip');
+    await deliver(`${baseName(p)}.zip`, await buildZip(entries, password), 'application/zip', password);
 }
 
 const wireData = (p, agente) => ({
@@ -703,8 +839,7 @@ const sections = (d) => stepsFor(d).flatMap((s) => s.groups).map((g) => ({
 async function submit() {
     const p = current;
     if (missing(p).length) return updateChecklist();
-    if (!profile.token) { toast('Inserisci il codice di invio nel Profilo.', 'error'); return go('impostazioni'); }
-    const yes = await ask('Inviare il verbale?', 'Dopo l\'invio il verbale non sarà più modificabile.',
+    const yes = await ask('Inviare il verbale?', profile.token ? 'Dopo l\'invio il verbale non sarà più modificabile.' : 'Senza codice ente arriverà marcato NON VERIFICATO. Dopo l\'invio non sarà più modificabile.',
         [{ text: 'Annulla', value: null, class: 'btn-outline' }, { text: 'Invia', value: true, class: 'btn-primary' }]);
     if (!yes) return;
     $('#btn-send').disabled = true;
@@ -744,12 +879,12 @@ async function backToDraft() {
 async function processQueue(manual = false) {
     if (sending || !unlocked) return;
     if (!navigator.onLine) { if (manual) toast('Sei senza rete: il verbale partirà appena torni online.'); return; }
-    if (!profile?.token) return;
+    if (!profile?.matricola) return;
     sending = true;
     try {
         const queue = (await store.listPratiche()).filter((p) => p.stato === 'in_coda');
         for (const item of queue) {
-            const key = `${profile.matricola}:${profile.token}`;
+            const key = `${profile.matricola}:${profile.token || ''}`;
             if (!manual && blocked.get(item.id) === key) continue;
             const p = current?.id === item.id ? current : item;
             const files = p.files.map(({ thumb, ...f }) => f);
@@ -804,7 +939,7 @@ async function saveProfileForm(event) {
 }
 async function testConnection() {
     const data = Object.fromEntries(new FormData($('#profile-form')));
-    if (!data.matricola || !data.token) return toast('Inserisci matricola e codice di invio.', 'error');
+    if (!data.matricola) return toast('Inserisci la matricola.', 'error');
     try {
         const res = await ping({ matricola: data.matricola.trim(), token: data.token.trim() });
         toast(`Collegamento riuscito: ${res.ente}`, 'ok');
