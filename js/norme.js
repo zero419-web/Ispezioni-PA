@@ -27,9 +27,9 @@ const g = (titolo, sigla, testo) => ({
     }).filter(Boolean)
 });
 
-/** Norma violata (modello Multa): select a gruppi + «Altro» */
+/** Norma violata (modello Multa): picker a gruppi + ricerca + «Altro» */
 export const NORME = [
-    g('Codice della Strada', 'CdS',
+    g('Codice della Strada — circolazione e comportamento', 'CdS',
         '6|Obblighi e divieti fuori dai centri abitati;' +
         '7|Divieti e limitazioni nei centri abitati (sosta, ZTL);' +
         '9|Competizioni sportive su strada;' +
@@ -44,36 +44,25 @@ export const NORME = [
         '30|Fabbricati e muri pericolanti;' +
         '40|Segnaletica orizzontale;' +
         '41|Semaforo;' +
+        '42|Segnaletica verticale;' +
+        '45|Omologazione ed installazione dispositivi di controllo;' +
         '46|Nozione di veicolo;' +
-        '72|Dispositivi di equipaggiamento;' +
-        '75|Accertamento dei requisiti di idoneità;' +
-        '78|Modifiche non autorizzate;' +
-        '79|Efficienza dei veicoli;' +
-        '80|Revisione;' +
-        '93|Immatricolazione;' +
-        '93-bis|Veicoli con targa estera;' +
-        '94|Passaggio di proprietà;' +
-        '97|Circolazione dei ciclomotori;' +
-        '100|Targhe;' +
-        '116|Guida senza patente o con categoria errata;' +
-        '117|Limitazioni per neopatentati;' +
-        '122|Esercitazioni di guida;' +
-        '126|Patente scaduta;' +
-        '126-bis|Punti: mancata comunicazione del conducente;' +
-        '135|Patenti estere;' +
         '140|Principio informatore della circolazione;' +
         '141|Velocità non adeguata;' +
         '142|Limiti di velocità;' +
         '143|Posizione sulla carreggiata;' +
+        '144|Circolazione nei centri abitati;' +
         '145|Precedenza;' +
         '146|Violazione della segnaletica e del semaforo;' +
         '147|Passaggi a livello;' +
         '148|Sorpasso;' +
         '149|Distanza di sicurezza;' +
+        '150|Incrocio tra veicoli;' +
         '152|Uso dei fari;' +
         '153|Dispositivi di segnalazione e illuminazione;' +
         '154|Cambio di direzione e manovre;' +
         '155|Rumori e segnalazioni acustiche;' +
+        '156|Rallentatori di velocità;' +
         '157|Fermata e sosta;' +
         '158|Divieto di fermata e sosta;' +
         '159|Rimozione del veicolo;' +
@@ -95,6 +84,7 @@ export const NORME = [
         '180|Documenti di circolazione non esibiti;' +
         '181|Contrassegno di assicurazione;' +
         '182|Circolazione delle biciclette;' +
+        '185|Trasporto di cose su veicoli;' +
         '186|Guida in stato di ebbrezza;' +
         '186-bis|Alcol: neopatentati e professionali;' +
         '187|Guida dopo uso di stupefacenti;' +
@@ -105,11 +95,73 @@ export const NORME = [
         '192|Obblighi verso gli agenti (alt);' +
         '193|Mancanza di assicurazione;' +
         '196|Responsabilità solidale;' +
+        '201|Contestazione e notificazione;' +
+        '202|Pagamento in misura ridotta;' +
+        '203|Ricorso al Prefetto;' +
+        '204-bis|Ricorso al Giudice di Pace;' +
         '213|Violazione del sequestro;' +
         '214|Violazione del fermo;' +
         '216|Documenti ritirati;' +
         '217|Circolazione con carta di circolazione sospesa;' +
         '218|Circolazione con patente sospesa'
+    ),
+    g('Codice della Strada — veicolo, patente, documenti', 'CdS',
+        '72|Dispositivi di equipaggiamento;' +
+        '75|Accertamento dei requisiti di idoneità;' +
+        '78|Modifiche non autorizzate;' +
+        '79|Efficienza dei veicoli;' +
+        '80|Revisione;' +
+        '93|Immatricolazione;' +
+        '93-bis|Veicoli con targa estera;' +
+        '94|Passaggio di proprietà;' +
+        '97|Circolazione dei ciclomotori;' +
+        '100|Targhe;' +
+        '116|Guida senza patente o con categoria errata;' +
+        '117|Limitazioni per neopatentati;' +
+        '122|Esercitazioni di guida;' +
+        '125|Patente di guida: requisiti;' +
+        '126|Patente scaduta;' +
+        '126-bis|Punti: mancata comunicazione del conducente;' +
+        '135|Patenti estere;' +
+        '116-bis|Guida con patente estera non convertita'
+    ),
+    g('Edilizia e urbanistica', 'DPR 380/2001',
+        '6|Edilizia libera;' +
+        '6-bis|CILA;' +
+        '10|Permesso di costruire;' +
+        '22|SCIA;' +
+        '23|SCIA alternativa al permesso;' +
+        '24|Agibilità;' +
+        '27|Vigilanza sull\'attività urbanistico-edilizia;' +
+        '30|Lottizzazione abusiva;' +
+        '31|Interventi eseguiti in assenza di permesso o in totale difformità;' +
+        '32|Variazioni essenziali;' +
+        '33|Interventi di ristrutturazione edilizia in assenza di permesso o in difformità;' +
+        '34|Interventi eseguiti in parziale difformità;' +
+        '37|Interventi eseguiti in assenza o difformità dalla SCIA;' +
+        '44|Sanzioni penali (reato edilizio);' +
+        '65|Opere in conglomerato cementizio armato;' +
+        '71|Denuncia dei lavori in cemento armato;' +
+        '93|Denuncia dei lavori in zona sismica;' +
+        '94|Autorizzazione sismica;' +
+        '95|Sanzioni in materia sismica'
+    ),
+    g('Paesaggio e beni culturali', '',
+        '146 D.Lgs. 42/2004|Autorizzazione paesaggistica;' +
+        '167 D.Lgs. 42/2004|Interventi abusivi in area vincolata;' +
+        '181 D.Lgs. 42/2004|Sanzioni penali per lavori su beni paesaggistici;' +
+        '21 D.Lgs. 42/2004|Interventi soggetti ad autorizzazione su beni culturali;' +
+        '169 D.Lgs. 42/2004|Sanzioni per interventi su beni culturali;' +
+        '734 c.p.|Distruzione o deturpamento di bellezze naturali'
+    ),
+    g('Occupazione suolo pubblico e demanio', '',
+        '20 CdS|Occupazione della sede stradale;' +
+        '21 CdS|Opere e cantieri stradali;' +
+        '7-bis D.Lgs. 267/2000|Violazione di regolamento comunale (occupazione suolo);' +
+        '1161 cod. nav.|Occupazione di demanio marittimo;' +
+        '823 c.c.|Demanio pubblico;' +
+        '633 c.p.|Invasione di terreni o edifici;' +
+        '639-bis c.p.|Deturpamento e imbrattamento di cose di interesse storico o artistico'
     ),
     g('Commercio e pubblici esercizi', 'D.Lgs. 114/1998',
         '7|Esercizi di vicinato;' +
@@ -122,54 +174,106 @@ export const NORME = [
         '28|Commercio su aree pubbliche;' +
         '29|Sanzioni per commercio su aree pubbliche'
     ),
-    g('Somministrazione e pubblica sicurezza', 'TULPS (R.D. 773/1931)',
-        '17-bis|Violazioni amministrative;' +
-        '68|Pubblico spettacolo senza licenza;' +
-        '69|Spettacoli viaggianti;' +
-        '80|Agibilità dei locali di spettacolo;' +
-        '86|Esercizio senza licenza;' +
-        '110|Apparecchi da gioco;' +
-        '115|Agenzie di affari'
-    ),
-    g('Alimenti, alcol, fumo', '',
+    g('Somministrazione, spettacoli, TULPS', '',
         '64 D.Lgs. 59/2010|Somministrazione di alimenti e bevande;' +
+        '17-bis TULPS|Violazioni amministrative;' +
+        '68 TULPS|Pubblico spettacolo senza licenza;' +
+        '69 TULPS|Spettacoli viaggianti;' +
+        '80 TULPS|Agibilità dei locali di spettacolo;' +
+        '86 TULPS|Esercizio senza licenza;' +
+        '110 TULPS|Apparecchi da gioco;' +
+        '115 TULPS|Agenzie di affari;' +
         '14-ter L. 125/2001|Vendita di alcol a minori;' +
         '51 L. 3/2003|Divieto di fumo'
     ),
     g('Rifiuti e ambiente', 'D.Lgs. 152/2006',
         '192|Divieto di abbandono di rifiuti;' +
         '193|Trasporto senza formulario;' +
+        '208|Autorizzazione impianti di smaltimento e recupero;' +
+        '212|Albo gestori ambientali;' +
         '226|Imballaggi;' +
         '255|Abbandono di rifiuti;' +
         '255-bis|Abbandono in casi particolari;' +
         '256|Gestione non autorizzata di rifiuti;' +
         '256-bis|Combustione illecita di rifiuti;' +
         '258|Registri e formulari;' +
-        '261|Imballaggi: sanzioni'
+        '261|Imballaggi: sanzioni;' +
+        '674 c.p.|Getto pericoloso di cose'
     ),
-    g('Animali', '',
+    g('Animali e anagrafe canina', '',
         '672 c.p.|Omessa custodia di animali;' +
         '727 c.p.|Abbandono di animali;' +
         '544-ter c.p.|Maltrattamento di animali;' +
-        '5 L. 281/1991|Anagrafe canina e abbandono'
+        '544-quater c.p.|Spettacoli o manifestazioni vietati con animali;' +
+        '5 L. 281/1991|Anagrafe canina e abbandono;' +
+        '1 L. 189/2004|Divieto di combattimenti tra animali;' +
+        '2 ord. sind. / reg. locale|Obbligo di guinzaglio e museruola'
     ),
-    g('Regolamenti e ordinanze', '',
-        '7-bis D.Lgs. 267/2000|Violazione di regolamento comunale o ordinanza;' +
-        '50 D.Lgs. 267/2000|Ordinanza del sindaco;' +
+    g('Rumore, immissioni e quiete pubblica', '',
+        '659 c.p.|Disturbo delle occupazioni o del riposo delle persone;' +
+        '844 c.c.|Immissioni;' +
+        '10 L. 447/1995|Controlli e sanzioni in materia di rumore;' +
+        '6-bis D.Lgs. 267/2000 / reg. comunale|Orari e limiti acustici locali;' +
+        '674 c.p.|Getto pericoloso di cose (fumi, esalazioni)'
+    ),
+    g('Regolamenti comunali e ordinanze del Sindaco', '',
+        '7-bis D.Lgs. 267/2000|Violazione di regolamenti comunali;' +
+        '50 D.Lgs. 267/2000|Ordinanza del Sindaco;' +
         '54 D.Lgs. 267/2000|Ordinanza contingibile e urgente;' +
-        '650 c.p.|Inosservanza di un provvedimento dell\'autorità;' +
-        '659 c.p.|Disturbo del riposo;' +
-        '674 c.p.|Getto pericoloso di cose;' +
-        '639 c.p.|Imbrattamento;' +
-        '633 c.p.|Invasione di terreni o edifici;' +
-        '9 D.L. 14/2017|Ordine di allontanamento'
+        '650 c.p.|Inosservanza dei provvedimenti dell\'Autorità;' +
+        '9 D.L. 14/2017|Ordine di allontanamento dal centro urbano;' +
+        '10 D.L. 14/2017|Divieto di accesso urbano (DASPO urbano);' +
+        '639 c.p.|Deturpamento e imbrattamento di cose altrui'
+    ),
+    g('Pubblicità, insegne e affissioni', '',
+        '23 CdS|Pubblicità sulle strade;' +
+        '7-bis D.Lgs. 267/2000|Violazione regolamento comunale pubblicità;' +
+        '3 D.Lgs. 507/1993|Imposta comunale sulla pubblicità;' +
+        '8 D.Lgs. 507/1993|Affissioni;' +
+        '23 D.Lgs. 507/1993|Sanzioni in materia di pubblicità e affissioni'
+    ),
+    g('Mercati, fiere e commercio su aree pubbliche', '',
+        '28 D.Lgs. 114/1998|Commercio su aree pubbliche;' +
+        '29 D.Lgs. 114/1998|Sanzioni commercio su aree pubbliche;' +
+        '7-bis D.Lgs. 267/2000|Violazione regolamento mercati;' +
+        '16 D.Lgs. 114/1998|Forme speciali di vendita'
+    ),
+    g('Sicurezza cantieri e luoghi di lavoro', '',
+        '99 D.Lgs. 81/2008|Notifica preliminare di cantiere;' +
+        '26 D.Lgs. 81/2008|Obblighi connessi ai contratti d\'appalto;' +
+        '90 D.Lgs. 81/2008|Obblighi del committente;' +
+        '96 D.Lgs. 81/2008|Obblighi dei datori di lavoro esecutori;' +
+        '18 D.Lgs. 81/2008|Obblighi del datore di lavoro'
+    ),
+    g('Aree naturali protette e vincoli idrogeologici', '',
+        '13 L. 394/1991|Nulla osta dell\'ente di gestione;' +
+        '30 L. 394/1991|Sanzioni nelle aree protette;' +
+        '1 R.D. 3267/1923|Vincolo idrogeologico;' +
+        '20 R.D. 3267/1923|Lavori vietati in zona di vincolo idrogeologico'
+    ),
+    g('Codice penale — fattispecie frequenti per la PL', '',
+        '610 c.p.|Violenza privata;' +
+        '612 c.p.|Minaccia;' +
+        '635 c.p.|Danneggiamento;' +
+        '624 c.p.|Furto;' +
+        '624-bis c.p.|Furto in abitazione o con strappo;' +
+        '349 c.p.|Violazione di sigilli;' +
+        '414 c.p.|Istigazione a delinquere;' +
+        '726 c.p.|Atti contrari alla pubblica decenza;' +
+        '731 c.p.|Inosservanza dell\'obbligo dell\'istruzione elementare dei minori'
+    ),
+    g('Sanzioni amministrative (quadro generale)', '',
+        '1 L. 689/1981|Principio di legalità;' +
+        '3 L. 689/1981|Non trasmissibilità dell\'obbligazione;' +
+        '13 L. 689/1981|Sequestro amministrativo;' +
+        '14 L. 689/1981|Contestazione e notificazione;' +
+        '16 L. 689/1981|Pagamento in misura ridotta;' +
+        '18 L. 689/1981|Scritti difensivi e udienza;' +
+        '20 L. 689/1981|Confisca;' +
+        '22 L. 689/1981|Opposizione all\'ordinanza-ingiunzione'
     )
 ];
 
-/**
- * Violazioni del sopralluogo: gruppi selezionabili (checkbox).
- * Ogni voce è una stringa completa, pronta per verbale e PDF.
- */
 export const VIOLAZIONI = [
     {
         g: 'Edilizia (DPR 380/2001)',

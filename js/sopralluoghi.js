@@ -384,39 +384,163 @@ function checksControl(f, set, ro) {
     );
 }
 
-/** Elenco precompilato; in fondo «Altro» apre il campo a mano. Il valore resta una stringa. */
+/**
+ * Elenco precompilato.
+ * - Liste brevi / piatte: <select> classico + «Altro».
+ * - Liste lunghe o a gruppi (normative): picker a lista ricercabile (niente bug optgroup/search).
+ */
 function comboControl(f, common, set) {
-    const value = current.data[f.id] || '';
     const all = flatOptions(f.options);
+    const grouped = (f.options || []).some((o) => o && Array.isArray(o.v));
+    if (grouped || all.length > 20) return comboPicker(f, common, set, all);
+    return comboSelect(f, common, set, all);
+}
+
+/** Select nativo per elenchi corti. */
+function comboSelect(f, common, set, all) {
+    const value = current.data[f.id] || '';
     const manual = value !== '' && !all.includes(value);
     const input = h('input', { type: 'text', value: manual ? value : '', disabled: common.disabled, maxlength: 500, placeholder: 'Scrivi qui', 'aria-label': `${f.label} (a mano)`, hidden: !manual, oninput: (e) => set(e.target.value) });
-    const option = (o) => h('option', { value: o }, o);
     const select = h('select', { id: common.id, disabled: common.disabled, onchange: (e) => {
         const other = e.target.value === '__altro';
         input.hidden = !other;
         set(other ? input.value : e.target.value);
         if (other) input.focus();
-    } });
-    const fill = (q = '') => {
-        const ok = (o) => !q || o.toLowerCase().includes(q) || o === select.value;
-        const keep = select.value;
-        const nodes = [h('option', { value: '' }, 'Seleziona…')];
+    } },
+        h('option', { value: '' }, 'Seleziona…'),
+        ...(f.options || []).map((o) => h('option', { value: o }, o)),
+        h('option', { value: '__altro' }, 'Altro (scrivi a mano)')
+    );
+    select.value = manual ? '__altro' : value;
+    return h('div', { class: `field${f.wide ? ' wide' : ''}` },
+        h('label', { for: common.id }, f.label, f.required ? h('em', {}, ' *') : null),
+        select, input);
+}
+
+/**
+ * Picker professionale per normative: ricerca istantanea, gruppi, tap per selezionare.
+ * Una sola voce attiva; «Altro» apre il campo libero.
+ */
+function comboPicker(f, common, set, all) {
+    const value = current.data[f.id] || '';
+    const manual = value !== '' && !all.includes(value);
+    let currentVal = value;
+    const ro = !!common.disabled;
+
+    const chosen = h('div', { class: 'combo-chosen', hidden: !currentVal || manual }, currentVal || '');
+    const otherInput = h('input', {
+        type: 'text',
+        value: manual ? value : '',
+        disabled: ro,
+        maxlength: 500,
+        placeholder: 'Scrivi la norma a mano…',
+        'aria-label': `${f.label} (a mano)`,
+        hidden: !manual,
+        oninput: (e) => {
+            otherMode = true;
+            currentVal = e.target.value;
+            set(currentVal);
+            chosen.hidden = true;
+            chosen.textContent = '';
+        }
+    });
+
+    const list = h('div', { class: 'combo-list', role: 'listbox', 'aria-label': f.label });
+
+    let otherMode = manual;
+
+    const paint = (q = '') => {
+        const qq = q.trim().toLowerCase();
+        const nodes = [];
+        const match = (s) => !qq || s.toLowerCase().includes(qq);
+
+        if (!ro) {
+            nodes.push(h('button', {
+                type: 'button', class: 'combo-row combo-clear', role: 'option',
+                onclick: () => pick('')
+            }, '— Nessuna / deseleziona —'));
+        }
+
+        let hits = 0;
         for (const o of f.options || []) {
             if (o && Array.isArray(o.v)) {
-                const kids = o.v.filter(ok).map(option);
-                if (kids.length) nodes.push(h('optgroup', { label: o.g }, kids));
-            } else if (typeof o === 'string' && ok(o)) {
-                nodes.push(option(o));
+                const kids = o.v.filter(match);
+                if (!kids.length) continue;
+                nodes.push(h('div', { class: 'combo-group-title' }, o.g));
+                for (const v of kids) {
+                    hits++;
+                    nodes.push(row(v));
+                }
+            } else if (typeof o === 'string' && match(o)) {
+                hits++;
+                nodes.push(row(o));
             }
         }
-        nodes.push(h('option', { value: '__altro' }, 'Altro (scrivi a mano)'));
-        select.replaceChildren(...nodes);
-        select.value = keep;
+
+        if (hits === 0 && qq) {
+            nodes.push(h('div', { class: 'combo-empty' }, 'Nessun risultato. Prova un’altra parola o usa «Altro».'));
+        }
+
+        nodes.push(h('button', {
+            type: 'button',
+            class: `combo-row combo-altro${otherMode ? ' is-on' : ''}`,
+            role: 'option',
+            disabled: ro,
+            onclick: () => {
+                otherMode = true;
+                otherInput.hidden = false;
+                chosen.hidden = true;
+                currentVal = otherInput.value || '';
+                set(currentVal);
+                paint(search.value);
+                otherInput.focus();
+            }
+        }, '✏️ Altro (scrivi a mano)'));
+
+        list.replaceChildren(...nodes);
+
+        function row(v) {
+            const on = !otherMode && v === currentVal;
+            return h('button', {
+                type: 'button',
+                class: `combo-row${on ? ' is-on' : ''}`,
+                role: 'option',
+                'aria-selected': on ? 'true' : 'false',
+                disabled: ro,
+                onclick: () => pick(v)
+            }, v);
+        }
     };
-    fill();
-    select.value = manual ? '__altro' : value;
-    return h('div', { class: `field${f.wide ? ' wide' : ''}` }, h('label', { for: common.id }, f.label, f.required ? h('em', {}, ' *') : null),
-        all.length > 12 && !common.disabled ? filterBox(fill) : null, select, input);
+
+    function pick(v) {
+        otherMode = false;
+        currentVal = v;
+        set(v);
+        otherInput.hidden = true;
+        otherInput.value = '';
+        chosen.hidden = !v;
+        chosen.textContent = v || '';
+        paint(search.value);
+    }
+
+    const search = h('input', {
+        type: 'search',
+        class: 'combo-search',
+        placeholder: '🔎 Cerca articolo, numero o parola…',
+        'aria-label': `Cerca in ${f.label}`,
+        disabled: ro,
+        oninput: (e) => paint(e.target.value)
+    });
+
+    paint();
+
+    return h('div', { class: `field wide combo-picker` },
+        h('label', {}, f.label, f.required ? h('em', {}, ' *') : null),
+        chosen,
+        ro ? null : search,
+        list,
+        otherInput
+    );
 }
 
 function renderStep() {
