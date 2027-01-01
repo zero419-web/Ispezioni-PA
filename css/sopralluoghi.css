@@ -130,8 +130,35 @@ input[type="checkbox"] { width: 20px; height: 20px; flex-shrink: 0; accent-color
 .field label, .field legend { font-size: .84rem; font-weight: 600; }
 .field em { color: var(--danger); font-style: normal; }
 .hint { color: var(--warn); }
-.checks label { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border: 1px solid var(--line); border-radius: 8px; margin-top: 6px; font-weight: 400; cursor: pointer; }
-.checks label:has(:checked) { border-color: var(--blue); background: var(--soft-blue); }
+
+/* Checkbox professionali (normative, violazioni, provvedimenti) */
+.checks { gap: 10px; }
+.checks legend { margin-bottom: 2px; }
+.checks-filter { margin: 4px 0 8px; }
+.checks-body { display: flex; flex-direction: column; gap: 14px; max-height: min(62vh, 520px); overflow: auto; padding-right: 2px; }
+.check-group { display: flex; flex-direction: column; gap: 6px; }
+.check-group-title {
+    position: sticky; top: 0; z-index: 1;
+    font-size: .78rem; font-weight: 700; letter-spacing: .02em; text-transform: uppercase;
+    color: var(--navy); background: var(--surface);
+    padding: 6px 2px 4px; border-bottom: 1px solid var(--line);
+}
+.check-list { display: flex; flex-direction: column; gap: 6px; }
+.check-item, .checks label.check-item {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 10px 12px; margin: 0;
+    border: 1px solid var(--line); border-radius: 8px;
+    font-weight: 400; font-size: .9rem; line-height: 1.35;
+    cursor: pointer; background: var(--field); color: var(--text);
+    transition: border-color .12s ease, background .12s ease;
+}
+.check-item:hover { border-color: var(--blue); }
+.check-item:has(:checked), .checks label.check-item:has(:checked) {
+    border-color: var(--blue); background: var(--soft-blue);
+}
+.check-item span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.check-item input[type="checkbox"] { margin-top: 2px; }
+
 .editor-nav { display: flex; justify-content: space-between; gap: 10px; }
 
 .files { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
