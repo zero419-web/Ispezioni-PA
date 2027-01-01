@@ -159,6 +159,43 @@ input[type="checkbox"] { width: 20px; height: 20px; flex-shrink: 0; accent-color
 .check-item span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .check-item input[type="checkbox"] { margin-top: 2px; }
 
+/* Picker norme (lista ricercabile al posto del select nativo) */
+.combo-picker { gap: 8px; }
+.combo-search { margin: 0; }
+.combo-chosen {
+    font-size: .9rem; font-weight: 600; color: var(--navy);
+    padding: 10px 12px; border-radius: 8px;
+    border: 1px solid var(--ok-line); background: var(--ok-bg);
+    overflow-wrap: anywhere;
+}
+.combo-list {
+    display: flex; flex-direction: column; gap: 4px;
+    max-height: min(52vh, 420px); overflow: auto;
+    padding: 4px; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--surface);
+}
+.combo-group-title {
+    position: sticky; top: 0; z-index: 1;
+    font-size: .72rem; font-weight: 700; letter-spacing: .03em; text-transform: uppercase;
+    color: var(--navy); background: var(--surface);
+    padding: 8px 8px 4px; border-bottom: 1px solid var(--line);
+}
+.combo-row {
+    display: block; width: 100%; text-align: left;
+    padding: 10px 12px; border: 1px solid transparent; border-radius: 8px;
+    background: transparent; color: var(--text);
+    font: 400 .88rem/1.35 system-ui, sans-serif;
+    cursor: pointer; overflow-wrap: anywhere;
+}
+.combo-row:hover:not(:disabled) { background: var(--hover); border-color: var(--line); }
+.combo-row.is-on {
+    border-color: var(--blue); background: var(--soft-blue); font-weight: 600; color: var(--navy);
+}
+.combo-row:disabled { opacity: .55; cursor: default; }
+.combo-clear { color: var(--muted); font-style: italic; }
+.combo-altro { border-style: dashed; border-color: var(--field-line); margin-top: 4px; }
+.combo-empty { padding: 14px 12px; color: var(--muted); font-size: .88rem; text-align: center; }
+
 .editor-nav { display: flex; justify-content: space-between; gap: 10px; }
 
 .files { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
