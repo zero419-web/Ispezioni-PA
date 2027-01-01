@@ -67,14 +67,20 @@ Per ogni blocco il Service Worker chiede al server una chiave usa e getta (valid
 
 ## Cosa deve validare l'Ente
 - Modello di multa: campi, importi, termini, numerazione e notifica. L'app non calcola importi, non assegna la numerazione ufficiale, non notifica e non si collega a PagoPA.
-- Testi delle violazioni e riferimenti normativi (`js/schema.js`): sono indicativi.
+- Testi delle violazioni e riferimenti normativi (`js/norme.js` e `js/schema.js`): sono **indicativi** e vanno controllati dall'ufficio competente prima dell'uso operativo.
 - Trattamento dei dati personali (GDPR, D.Lgs. 51/2018 per le attività di polizia giudiziaria), tempi di conservazione, informativa.
 - Verifica di sicurezza indipendente prima dell'uso con dati reali.
+
+## Normative e elenchi selezionabili
+- **Sopralluogo** — passo *Accertamenti*: violazioni e provvedimenti a **checkbox**, organizzati per materia (edilizia, paesaggio, suolo pubblico, rifiuti, sicurezza). Ricerca nell'elenco se le voci sono molte. Campo libero «Altra violazione» se manca la fattispecie.
+- **Multa** — campo *Norma violata*: elenco a gruppi (Codice della Strada, commercio, TULPS, rifiuti, ordinanze, …) con ricerca e voce «Altro (scrivi a mano)».
+- Tutte le liste vive in `js/norme.js`: si aggiornano lì senza toccare la logica del verbale. I riferimenti restano indicativi.
 
 ## File principali
 | File | Contenuto |
 |---|---|
 | `js/schema.js` | campi di sopralluogo e multa (modificare qui) |
+| `js/norme.js` | elenchi di legge, violazioni e provvedimenti (checkbox e combo) |
 | `js/sopralluoghi.js` | cruscotto e verbale |
 | `js/store.js` | archivio cifrato |
 | `js/report.js`, `js/invio.js` | PDF, ZIP, trasmissione |

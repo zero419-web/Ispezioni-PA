@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.2.1 - 2027-01-01
+### Corretto / migliorato
+- Violazioni e provvedimenti del sopralluogo: **checkbox selezionabili**, raggruppate per materia (edilizia, paesaggio, suolo pubblico, rifiuti, sicurezza), con ricerca e layout professionale.
+- Norma violata (multa): elenco a gruppi leggibile, formattazione uniforme degli articoli, ricerca e «Altro».
+- `js/norme.js` riorganizzato: un solo posto per normative, violazioni e provvedimenti; niente duplicati nell’elenco.
+- Pratiche già salvate: le voci non più in elenco restano visibili e deselezionabili.
+
+### Documentazione
+- README aggiornato (sezione *Normative e elenchi selezionabili*, tabella file).
+
+### Da verificare
+- PHP non eseguito. Riferimenti normativi da controllare dall’ufficio competente.
+
+## 1.2.0 - 2027-01-01
+### Aggiunto
+- Invio senza codice ente: marcato NON VERIFICATO (NV-…), salvato in `panzer_data`.
+- Elenchi precompilati con articoli di legge e voce «Altro».
+- PDF e ZIP protetti da password (AES-256).
+
+### Da verificare
+- PHP non eseguito. Riferimenti normativi da controllare.
+
 ## 1.1.0 - 2026-12-31
 ### Aggiunto
 - Modello **Multa** (verbale di accertamento e contestazione), scelto dal pulsante **Nuovo**.

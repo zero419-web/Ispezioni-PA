@@ -58,7 +58,7 @@
             <button type="button" class="btn btn-primary btn-lg" data-new>＋ Nuovo sopralluogo</button>
         </div>
         <div id="profile-warning" class="alert alert-warn" hidden>
-            Per inviare i verbali completa il tuo profilo e il codice di invio.
+            Per inviare i verbali completa il tuo profilo (nome e matricola).
             <button type="button" class="btn btn-outline btn-sm" data-view="impostazioni">Completa il profilo</button>
         </div>
         <div id="home-stats" class="stats"></div>
@@ -133,10 +133,10 @@
             <div class="grid">
                 <div class="field"><label for="pr-nome">Cognome e nome</label><input id="pr-nome" name="nome" required maxlength="100"></div>
                 <div class="field"><label for="pr-matricola">Matricola</label><input id="pr-matricola" name="matricola" required maxlength="30" pattern="[A-Za-z0-9._\-]+"></div>
-                <div class="field"><label for="pr-qualifica">Qualifica</label><input id="pr-qualifica" name="qualifica" maxlength="100" placeholder="Agente di Polizia Locale"></div>
+                <div class="field"><label for="pr-qualifica">Qualifica</label><input id="pr-qualifica" name="qualifica" maxlength="100" list="qualifiche" placeholder="Agente di Polizia Locale"><datalist id="qualifiche"><option value="Agente di Polizia Locale"><option value="Assistente di Polizia Locale"><option value="Sovrintendente di Polizia Locale"><option value="Ispettore di Polizia Locale"><option value="Commissario di Polizia Locale"><option value="Comandante"><option value="Tecnico comunale"><option value="Ausiliario del traffico"></datalist></div>
                 <div class="field"><label for="pr-ente">Ente</label><input id="pr-ente" name="ente" maxlength="100" placeholder="Comune di …"></div>
                 <div class="field"><label for="pr-ufficio">Comando / Ufficio</label><input id="pr-ufficio" name="ufficio" maxlength="100"></div>
-                <div class="field"><label for="pr-token">Codice di invio (rilasciato dall'Ente)</label><input id="pr-token" name="token" type="password" maxlength="100"></div>
+                <div class="field"><label for="pr-token">Codice ente (facoltativo: senza, invio non verificato)</label><input id="pr-token" name="token" type="password" maxlength="100"></div>
             </div>
             <div class="actions">
                 <button type="submit" class="btn btn-primary">Salva profilo</button>
