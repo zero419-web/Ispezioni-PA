@@ -57,14 +57,17 @@ if ($post && isset($_POST['logout'])) {
 $id = (string) ($_GET['id'] ?? '');
 $dir = null;
 $manifest = [];
-if ($user !== null && preg_match(UUID_RE, $id) && is_dir(data_dir('ricevute') . "/$id")) {
-    $dir = data_dir('ricevute') . "/$id";
+$nv = isset($_GET['nv']);
+$q = $nv ? '&nv=1' : '';
+$ricevute = $nv ? panzer_dir('ricevute') : data_dir('ricevute');
+if ($user !== null && preg_match(UUID_RE, $id) && is_dir("$ricevute/$id")) {
+    $dir = "$ricevute/$id";
     $manifest = read_json("$dir/manifest.json");
 }
 
 if ($dir && $post && isset(STATI[$_POST['stato'] ?? ''])) {
     write_json("$dir/stato.json", ['stato' => $_POST['stato'], 'da' => $user, 'il' => date('c')]);
-    go("ufficio.php?id=$id");
+    go("ufficio.php?id=$id$q");
 }
 
 if ($dir && isset($_GET['file'])) {
@@ -141,13 +144,14 @@ dl{display:grid;grid-template-columns:minmax(140px,240px) 1fr;gap:4px 14px;margi
 <p><a href="ufficio.php">← Elenco</a></p>
 <div class="card">
   <h2><?= e($receipt['numero']) ?></h2>
+  <?php if ($nv): ?><p class="err"><b>⚠️ NON VERIFICATO:</b> inviato senza codice ente. Confermare il mittente.</p><?php endif ?>
   <p>Ricevuto il <?= e(date('d/m/Y H:i', strtotime($receipt['ricevutaIl']))) ?> da <b><?= e($p['agente']['nome'] ?? '') ?></b> (matr. <?= e($p['agente']['matricola'] ?? '') ?>)<br>
   <small>Impronta SHA-256: <?= e($receipt['sha256']) ?></small></p>
-  <form method="post" action="ufficio.php?id=<?= e($id) ?>">
+  <form method="post" action="ufficio.php?id=<?= e($id . $q) ?>">
     <input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>">
     <select name="stato"><?php foreach (STATI as $k => $label): ?><option value="<?= e($k) ?>"<?= $k === $stato ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach ?></select>
     <button class="primary">Aggiorna stato</button>
-    <a class="btn" href="ufficio.php?id=<?= e($id) ?>&amp;zip=1">Scarica tutto (ZIP)</a>
+    <a class="btn" href="ufficio.php?id=<?= e($id . $q) ?>&amp;zip=1">Scarica tutto (ZIP)</a>
   </form>
 </div>
 <?php foreach ((array) ($p['sezioni'] ?? []) as $sezione): ?>
@@ -159,19 +163,22 @@ dl{display:grid;grid-template-columns:minmax(140px,240px) 1fr;gap:4px 14px;margi
 <?php endforeach ?>
 <div class="card"><h3>Documenti</h3><table><tr><th>File</th><th>Didascalia</th><th>Impronta SHA-256</th></tr>
 <?php foreach ($manifest['files'] as $f): ?>
-<tr><td><a href="ufficio.php?id=<?= e($id) ?>&amp;file=<?= e($f['id']) ?>"><?= e($f['name']) ?></a></td><td><?= e($f['caption']) ?></td><td><small><?= e($f['sha256']) ?></small></td></tr>
+<tr><td><a href="ufficio.php?id=<?= e($id . $q) ?>&amp;file=<?= e($f['id']) ?>"><?= e($f['name']) ?></a></td><td><?= e($f['caption']) ?></td><td><small><?= e($f['sha256']) ?></small></td></tr>
 <?php endforeach ?>
 </table></div>
 <div class="card photos">
-<?php foreach ($manifest['files'] as $f): if (!in_array($f['mime'], ['image/jpeg', 'image/png', 'image/webp'], true)) continue; $src = "ufficio.php?id=$id&file={$f['id']}&vista=1"; ?>
+<?php foreach ($manifest['files'] as $f): if (!in_array($f['mime'], ['image/jpeg', 'image/png', 'image/webp'], true)) continue; $src = "ufficio.php?id=$id$q&file={$f['id']}&vista=1"; ?>
 <figure style="margin:0"><a href="<?= e($src) ?>"><img src="<?= e($src) ?>" alt="<?= e($f['caption']) ?>" loading="lazy"></a><figcaption><small><?= e($f['caption'] ?: $f['name']) ?></small></figcaption></figure>
 <?php endforeach ?>
 </div>
 <?php else:
     $rows = [];
-    foreach (glob(data_dir('ricevute') . '/*/ricevuta.json') ?: [] as $file) {
+    // Se la cartella Panzer non è utilizzabile, i verbali con codice restano comunque visibili
+    try { $senzaCodice = glob(panzer_dir('ricevute') . '/*/ricevuta.json') ?: []; }
+    catch (RuntimeException $ex) { $senzaCodice = []; echo '<p class="err">Invii senza codice: ' . e($ex->getMessage()) . '</p>'; }
+    foreach (array_merge(glob(data_dir('ricevute') . '/*/ricevuta.json') ?: [], $senzaCodice) as $file) {
         $d = dirname($file);
-        $rows[] = [read_json($file), read_json("$d/manifest.json")['pratica'], read_json("$d/stato.json")['stato'] ?? 'nuova', basename($d)];
+        $rows[] = [read_json($file), read_json("$d/manifest.json")['pratica'], read_json("$d/stato.json")['stato'] ?? 'nuova', basename($d) . (str_starts_with(read_json($file)['numero'] ?? '', 'NV-') ? '&nv=1' : '')];
     }
     usort($rows, fn($a, $b) => strcmp($b[0]['numero'], $a[0]['numero']));
 ?>

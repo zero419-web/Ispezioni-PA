@@ -78,13 +78,27 @@ try {
     $matricola = $_SERVER['HTTP_X_MATRICOLA'] ?? '';
     $token = $_SERVER['HTTP_X_TOKEN'] ?? '';
     $users = users();
-    $agent = agente_valido($matricola, $token);
+    // Codice vuoto: invio accettato ma NON VERIFICATO, in un'area separata. SOPRALLUOGHI_SENZA_CODICE=0 lo spegne.
+    $anonimo = $token === '' && getenv('SOPRALLUOGHI_SENZA_CODICE') !== '0' && preg_match(MATRICOLA_RE, $matricola);
+    $area = fn(string $sub) => $anonimo ? panzer_dir($sub) : data_dir($sub);
+    $chiave = $anonimo ? "nv_{$matricola}" : $matricola;
+    $agent = $anonimo ? ['nome' => ''] : agente_valido($matricola, $token);
     if (!$agent) {
         throttle(true);
         fail('Matricola o codice di invio non validi.', 401);
     }
 
     $action = $_GET['a'] ?? '';
+    if ($anonimo) {
+        try { panzer_dir(); }
+        catch (RuntimeException $e) {
+            error_log('panzer: ' . $e->getMessage());
+            fail('Server: cartella panzer_data non utilizzabile (vedi panzer.config.php).', 500, true);
+        }
+    }
+    if ($anonimo && (($action === 'handshake' && !quota('chiavi', 1000)) || ($action === 'init' && !quota('invii', 30)))) {
+        fail('Troppi invii senza codice: riprova più tardi.', 429);
+    }
     if ($action === 'handshake') {
         $dir = data_dir('scambi');
         foreach (glob("$dir/*") ?: [] as $old) {
@@ -95,7 +109,7 @@ try {
         if (file_put_contents("$dir/$id", $key) !== 32) fail('Scrittura non riuscita.', 507, true);
         reply(['ok' => true, 'scambio' => $id, 'chiave' => bin2hex($key)]);
     }
-    if ($action === 'ping') reply(['ok' => true, 'ente' => $users['ente']]);
+    if ($action === 'ping') reply(['ok' => true, 'ente' => $users['ente'] . ($anonimo ? ' (senza codice: non verificato)' : '')]);
 
     if ($action === 'init') {
         $raw = corpo(2097152);
@@ -124,16 +138,24 @@ try {
                 'gps' => is_array($f['gps'] ?? null) ? $f['gps'] : null,
             ];
         }
-        if ($total > MAX_TOTAL) fail('Allegati troppo grandi.', 413);
+        if ($total > ($anonimo ? 104857600 : MAX_TOTAL)) fail('Allegati troppo grandi.', 413);
+        if ($anonimo) {
+            foreach (glob(panzer_dir('in_arrivo') . '/*', GLOB_ONLYDIR) ?: [] as $old) {
+                if (filemtime($old) < time() - 86400) remove_tree($old);
+            }
+            if (tree_size(panzer_dir()) + $total > 2147483648) fail('Spazio per invii senza codice esaurito.', 507);
+        }
         // L'identità dell'agente è quella autenticata, non quella dichiarata dal dispositivo
         $pratica['agente'] = is_array($pratica['agente'] ?? null) ? $pratica['agente'] : [];
         $pratica['agente']['matricola'] = $matricola;
-        $pratica['agente']['nome'] = $agent['nome'];
-        $manifest = ['matricola' => $matricola, 'pratica' => $pratica, 'files' => $clean];
+        $pratica['agente']['nome'] = $anonimo
+            ? 'NON VERIFICATO - ' . mb_substr((string) ($pratica['agente']['nome'] ?? ''), 0, 100)
+            : $agent['nome'];
+        $manifest = ['matricola' => $matricola, 'pratica' => $pratica, 'files' => $clean] + ($anonimo ? ['verificato' => false] : []);
         $manifest['impronta'] = hash('sha256', json_encode($manifest));
 
-        locked($id, function () use ($id, $matricola, $manifest) {
-            $done = data_dir('ricevute') . "/$id";
+        locked($id, function () use ($id, $chiave, $manifest, $area) {
+            $done = $area('ricevute') . "/$id";
             if (is_dir($done)) {
                 $old = read_json("$done/manifest.json");
                 if (($old['impronta'] ?? '') === $manifest['impronta']) {
@@ -141,9 +163,9 @@ try {
                 }
                 fail('Un verbale con questo identificativo è già stato acquisito.', 409);
             }
-            $dir = data_dir('in_arrivo') . "/{$matricola}_$id";
+            $dir = $area('in_arrivo') . "/{$chiave}_$id";
             if (is_dir($dir) && (read_json("$dir/manifest.json")['impronta'] ?? '') !== $manifest['impronta']) remove_tree($dir);
-            data_dir("in_arrivo/{$matricola}_$id/files");
+            $area("in_arrivo/{$chiave}_$id/files");
             write_json("$dir/manifest.json", $manifest);
             clearstatcache();
             $offsets = [];
@@ -156,7 +178,7 @@ try {
 
     $id = (string) ($_GET['p'] ?? '');
     if (!preg_match(UUID_RE, $id)) fail('Identificativo non valido.');
-    $dir = data_dir('in_arrivo') . "/{$matricola}_$id";
+    $dir = $area('in_arrivo') . "/{$chiave}_$id";
 
     if ($action === 'chunk') {
         $fid = (string) ($_GET['f'] ?? '');
@@ -177,8 +199,8 @@ try {
     }
 
     if ($action === 'commit') {
-        locked($id, function () use ($dir, $id, $matricola) {
-            $done = data_dir('ricevute') . "/$id";
+        locked($id, function () use ($dir, $id, $matricola, $area, $anonimo) {
+            $done = $area('ricevute') . "/$id";
             if (is_file("$done/ricevuta.json") && (read_json("$done/manifest.json")['matricola'] ?? '') === $matricola) {
                 reply(['ok' => true, 'receipt' => read_json("$done/ricevuta.json")]);
             }
@@ -193,18 +215,18 @@ try {
                     fail("Impronta non corrispondente per {$meta['name']}: verrà ritrasmesso.", 409, true);
                 }
             }
-            $numero = locked('numerazione', function () {
-                $file = data_dir() . '/contatore.json';
+            $numero = locked($anonimo ? 'numerazione-nv' : 'numerazione', function () use ($area, $anonimo) {
+                $file = $area('') . '/contatore.json';
                 $counter = read_json($file);
                 $year = date('Y');
                 $counter[$year] = ($counter[$year] ?? 0) + 1;
                 write_json($file, $counter);
-                return sprintf('SOP-%s-%06d', $year, $counter[$year]);
+                return $anonimo ? sprintf('NV-%06d', array_sum($counter)) : sprintf('SOP-%s-%06d', $year, $counter[$year]);
             });
             $receipt = ['numero' => $numero, 'ricevutaIl' => date('c'), 'sha256' => $manifest['impronta']];
             write_json("$dir/ricevuta.json", $receipt);
             if (!rename($dir, $done)) fail('Archiviazione non riuscita.', 500, true);
-            copia_leggibile($done);
+            copia_leggibile($done, !$anonimo);
             reply(['ok' => true, 'receipt' => $receipt]);
         });
     }

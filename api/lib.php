@@ -20,6 +20,35 @@ function data_dir(string $sub = ''): string
     return $dir;
 }
 
+/** Dati degli invii senza codice: dove decide Panzer (panzer_percorso.php), mai nella parte pubblica. */
+function panzer_dir(string $sub = ''): string
+{
+    require_once dirname(__DIR__) . '/panzer_percorso.php';
+    return $sub === '' ? dirname(panzerCartella('lock')) : panzerCartella($sub);
+}
+
+function tree_size(string $dir): int
+{
+    $n = 0;
+    foreach (array_diff(scandir($dir) ?: [], ['.', '..']) as $e) $n += is_dir("$dir/$e") ? tree_size("$dir/$e") : (int) filesize("$dir/$e");
+    return $n;
+}
+
+/** Limite di richieste per IP in un'ora (solo invii senza codice). */
+function quota(string $kind, int $max): bool
+{
+    return locked('quota', function () use ($kind, $max) {
+        $file = data_dir() . '/quota.json';
+        $now = time();
+        $all = array_filter(array_map(fn($l) => array_values(array_filter($l, fn($t) => $t > $now - 3600)), read_json($file)));
+        $k = $kind . ' ' . ($_SERVER['REMOTE_ADDR'] ?? '-');
+        if (count($all[$k] ?? []) >= $max) return false;
+        $all[$k][] = $now;
+        write_json($file, $all);
+        return true;
+    });
+}
+
 function read_json(string $file, array $default = []): array
 {
     if (!is_file($file)) return $default;
@@ -134,12 +163,12 @@ function salva_criptato(string $id, string $raw): void
 }
 
 /** Copia con i nomi veri in decriptati/<numero ricevuta>/. */
-function copia_leggibile(string $done): void
+function copia_leggibile(string $done, bool $verificato = true): void
 {
     $numero = (string) (read_json("$done/ricevuta.json")['numero'] ?? '');
     if ($numero === '') return;
     $manifest = read_json("$done/manifest.json");
-    $dir = cartella_arrivi("decriptati/$numero");
+    $dir = $verificato || locale_di_prova() ? cartella_arrivi("decriptati/$numero") : panzer_dir("decriptati/$numero");
     // la cartella dei blocchi cifrati prende lo stesso numero
     $id = preg_replace('/[^A-Za-z0-9-]/', '', (string) ($manifest['pratica']['id'] ?? ''));
     if (locale_di_prova() && $id !== '') {
