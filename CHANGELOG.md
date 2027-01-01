@@ -3,7 +3,8 @@
 ## 1.2.1 - 2027-01-01
 ### Corretto / migliorato
 - Violazioni e provvedimenti del sopralluogo: **checkbox selezionabili**, raggruppate per materia (edilizia, paesaggio, suolo pubblico, rifiuti, sicurezza), con ricerca e layout professionale.
-- Norma violata (multa): elenco a gruppi leggibile, formattazione uniforme degli articoli, ricerca e «Altro».
+- **Norma violata (multa):** sostituito il select nativo (ricerca rotta con gli optgroup) con un **picker a lista** ricercabile in tempo reale, gruppi sticky, tap per selezionare, «Altro» a mano.
+- Elenchi normativi ampliati (~200 voci, 17 materie): CdS, edilizia, paesaggio, suolo pubblico, commercio, TULPS, rifiuti, animali, rumore, ordinanze del Sindaco, pubblicità, mercati, cantieri, aree protette, codice penale ricorrente, L. 689/1981.
 - `js/norme.js` riorganizzato: un solo posto per normative, violazioni e provvedimenti; niente duplicati nell’elenco.
 - Pratiche già salvate: le voci non più in elenco restano visibili e deselezionabili.
 
